@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FactInput, Source } from "@ba/core";
 import { FactStore, MIGRATIONS } from "../src/index.ts";
@@ -23,7 +24,7 @@ function fact(propertyId: string, overrides: Partial<FactInput> = {}): FactInput
     captured_at: "2026-12-18T09:00:00.000Z",
     method: "api",
     confidence: "high",
-    citation: { url: "https://portal.spatial.nsw.gov.au/query?a=1" },
+    citations: [{ url: "https://portal.spatial.nsw.gov.au/query?a=1" }],
     ...overrides,
   };
 }
@@ -43,7 +44,7 @@ function listingArea(propertyId: string): FactInput {
     captured_at: "2026-12-19T09:00:00.000Z",
     method: "capture_extract",
     confidence: "medium",
-    citation: { url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" },
+    citations: [{ url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" }],
   });
 }
 
@@ -73,7 +74,10 @@ describe("FactStore", () => {
       key: "address.geocode",
       value: { lat: -34.086, lng: 150.822, crs: "EPSG:4283" },
       unit: null,
-      citation: { url: "https://maps.six.nsw.gov.au/x", quote: "6 CREIGAN ROAD BRADBURY", page: 2, selector: "#a" },
+      citations: [
+        { url: "https://maps.six.nsw.gov.au/x", quote: "6 CREIGAN ROAD BRADBURY", page: 2, selector: "#a" },
+        { url: "https://portal.spatial.nsw.gov.au/y" },
+      ],
       note: "first of 1 record",
       stale_after: "2027-12-18T00:00:00.000Z",
     });
@@ -227,5 +231,30 @@ describe("FactStore on disk", () => {
     expect(second.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     expect(await second.getFacts(property.id)).toHaveLength(1);
     second.close();
+  });
+  it("turns a version-2 database's single citations into lists", async () => {
+    // Build a database as migrations 1 and 2 left it, with one fact in the old shape.
+    const path = join(dir, "v2.sqlite");
+    const db = new Database(path);
+    db.exec("create table schema_migrations (version integer primary key, name text not null, applied_at text not null)");
+    for (const migration of MIGRATIONS.filter((m) => m.version <= 2)) {
+      db.exec(migration.sql);
+      db.prepare("insert into schema_migrations values (?, ?, ?)").run(migration.version, migration.name, "2026-12-18T00:00:00.000Z");
+    }
+    db.prepare("insert into sources values ('nsw-spatial-services', 'NSW Spatial Services', 'api', null, null)").run();
+    db.prepare("insert into properties (id, slug, address, created_at, updated_at) values ('p1', 'a', '1 A Street, Bradbury NSW', '2026-12-18T00:00:00.000Z', '2026-12-18T00:00:00.000Z')").run();
+    db.prepare(
+      `insert into facts (id, property_id, key, value_json, source_id, captured_at, method, confidence, citation_json, recorded_at)
+       values ('7f9c2a4e-1b3d-4c5e-8f6a-0b1c2d3e4f50', 'p1', 'land.area', '694.56', 'nsw-spatial-services',
+               '2026-12-18T00:00:00.000Z', 'api', 'high', '{"url":"https://portal.spatial.nsw.gov.au/q","quote":"x"}',
+               '2026-12-18T00:00:00.000Z')`,
+    ).run();
+    db.close();
+
+    const store = FactStore.open(path);
+    expect(store.schemaVersion()).toBe(3);
+    const [migrated] = await store.getFacts("p1");
+    expect(migrated!.citations).toEqual([{ url: "https://portal.spatial.nsw.gov.au/q", quote: "x" }]);
+    store.close();
   });
 });

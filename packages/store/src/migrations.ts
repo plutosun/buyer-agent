@@ -74,4 +74,14 @@ drop index facts_current;
 create index facts_current on facts (property_id, key, source_id) where superseded_by is null;
 `,
   },
+  {
+    version: 3,
+    name: "citations: a list instead of one citation",
+    // A fact can rest on several requests or pages. Existing single citations become
+    // one-element lists. RENAME COLUMN and || work in both SQLite and Postgres.
+    sql: `
+alter table facts rename column citation_json to citations_json;
+update facts set citations_json = '[' || citations_json || ']';
+`,
+  },
 ];

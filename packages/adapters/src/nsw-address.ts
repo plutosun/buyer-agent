@@ -146,7 +146,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     const shown = returned.map((a) => a.shortAddressString).join("; ") || "nothing";
     const note = `The geocoder has no address matching "${property.address}" (it returned: ${shown}).`;
     return (["address.geocode", "address.propid", "parcel.lot_plan"] as const).map((key) =>
-      fact.unknown(key, geocodeResponse, note),
+      fact.unknown(key, [cite(geocodeResponse)], note),
     );
   }
 
@@ -159,24 +159,29 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     : null;
 
   facts.push(
-    fact.value("address.formatted", formatGeocoded(first), geocodeResponse, {
-      quote: quoteField("shortAddressString", first.shortAddressString),
-      note: buildingNote,
-    }),
-    fact.value("address.geocode", { ...point(first), crs: first.addressPoint.coordRefSys }, geocodeResponse, {
-      confidence: many ? "medium" : "high",
-      quote: quoteField("centreY", first.addressPoint.centreY),
-      note: many
-        ? `${matches.length} address records match; their points are up to ${Math.round(spread)} m apart. This is the first record's point.`
-        : null,
-    }),
+    fact.value(
+      "address.formatted",
+      formatGeocoded(first),
+      [cite(geocodeResponse, "shortAddressString", first.shortAddressString)],
+      { note: buildingNote },
+    ),
+    fact.value(
+      "address.geocode",
+      { ...point(first), crs: first.addressPoint.coordRefSys },
+      [cite(geocodeResponse, "centreY", first.addressPoint.centreY)],
+      {
+        confidence: many ? "medium" : "high",
+        note: many
+          ? `${matches.length} address records match; their points are up to ${Math.round(spread)} m apart. This is the first record's point.`
+          : null,
+      },
+    ),
     fact.value(
       "address.propid",
       many ? matches.map((a) => a.propid) : first.propid,
-      geocodeResponse,
+      matches.map((a) => cite(geocodeResponse, "propid", a.propid)),
       {
         confidence: many ? "medium" : "high",
-        quote: quoteField("propid", first.propid),
         note: many
           ? `The address has ${matches.length} NSW property ids${address.unit ? `; which one holds unit ${address.unit} is not known from the geocoder` : ""}.`
           : null,
@@ -185,14 +190,12 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
   );
   if (first.council) {
     facts.push(
-      fact.value("address.lga", first.council, geocodeResponse, { quote: quoteField("council", first.council) }),
+      fact.value("address.lga", first.council, [cite(geocodeResponse, "council", first.council)]),
     );
   }
   if (first.postCode != null) {
     facts.push(
-      fact.value("address.postcode", String(first.postCode), geocodeResponse, {
-        quote: quoteField("postCode", first.postCode),
-      }),
+      fact.value("address.postcode", String(first.postCode), [cite(geocodeResponse, "postCode", first.postCode)]),
     );
   }
 
@@ -211,7 +214,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     const parsed = ParcelResponseSchema.parse(json);
     parcelResults.push({ response, parcels: parsed.features.map((f) => f.attributes) });
   }
-  const firstParcelResponse = parcelResults[0]!.response;
+  const triedParcels = parcelResults.map((r) => cite(r.response));
   const parcels = uniqueBy(
     parcelResults.flatMap((r) => r.parcels.map((parcel) => ({ parcel, response: r.response }))),
     (p) => p.parcel.lotidstring,
@@ -226,16 +229,15 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     facts.push(
       fact.unknown(
         "parcel.lot_plan",
-        firstParcelResponse,
+        strataPlans.map((p) => cite(p.response, "lotidstring", p.parcel.lotidstring)),
         `The parcel layer returns the strata plan's footprint (${lotIds}), not ${address.unit ? `unit ${address.unit}'s` : "the unit's"} own lot. Take the lot from the title or NSW Strata search.`,
       ),
       fact.value(
         "strata.plan_number",
         labels.length === 1 ? labels[0]! : labels,
-        strataPlans[0]!.response,
+        strataPlans.map((p) => cite(p.response, "planlabel", p.parcel.planlabel)),
         {
           confidence: labels.length === 1 ? "high" : "medium",
-          quote: quoteField("planlabel", labels[0]!),
           note:
             labels.length === 1
               ? null
@@ -245,20 +247,17 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     );
   } else if (parcels.length === 0) {
     facts.push(
-      fact.unknown("parcel.lot_plan", firstParcelResponse, "The parcel layer has no lot at the address point."),
+      fact.unknown("parcel.lot_plan", triedParcels, "The parcel layer has no lot at the address point."),
     );
   } else if (parcels.length === 1) {
     const { parcel, response } = parcels[0]!;
     facts.push(
-      fact.value("parcel.lot_plan", parcel.lotidstring, response, {
-        quote: quoteField("lotidstring", parcel.lotidstring),
-      }),
+      fact.value("parcel.lot_plan", parcel.lotidstring, [cite(response, "lotidstring", parcel.lotidstring)]),
     );
     if (parcel.planlotarea != null && parcel.planlotareaunits === "Meters") {
       facts.push(
-        fact.value("land.area", parcel.planlotarea, response, {
+        fact.value("land.area", parcel.planlotarea, [cite(response, "planlotarea", parcel.planlotarea)], {
           unit: "m2",
-          quote: quoteField("planlotarea", parcel.planlotarea),
           note: "Lot area as recorded on the plan (planlotarea).",
         }),
       );
@@ -268,7 +267,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
       fact.value(
         "parcel.lot_plan",
         parcels.map((p) => p.parcel.lotidstring),
-        parcels[0]!.response,
+        parcels.map((p) => cite(p.response, "lotidstring", p.parcel.lotidstring)),
         {
           confidence: "low",
           note: `The address points fall on ${parcels.length} lots; which ones the property covers is not known from this layer.`,
@@ -296,41 +295,10 @@ export function propertyUpdateFromFacts(address: ParsedAddress, facts: readonly 
 
 // ------------------------------------------------------------------ helpers
 
-function factMaker(propertyId: string) {
-  const common = (response: CachedResponse) => ({
-    property_id: propertyId,
-    source_id: NSW_SPATIAL_SOURCE.id,
-    captured_at: response.fetched_at,
-  });
-  return {
-    value(
-      key: FactKey,
-      value: NonNullable<Fact["value"]>,
-      response: CachedResponse,
-      options: { unit?: string; confidence?: Confidence; quote?: QuoteSpec; note?: string | null } = {},
-    ): Fact {
-      const quote = options.quote ? quoteFrom(response.body, options.quote) : undefined;
-      return makeFact({
-        ...common(response),
-        key,
-        value,
-        unit: options.unit ?? null,
-        method: "api",
-        confidence: options.confidence ?? "high",
-        citation: quote ? { url: response.url, quote } : { url: response.url },
-        note: options.note ?? null,
-      });
-    },
-    unknown(key: FactKey, response: CachedResponse, note: string): Fact {
-      return unknownFact({
-        ...common(response),
-        key,
-        confidence: "low",
-        citation: { url: response.url },
-        note,
-      });
-    },
-  };
+/** One response a fact rests on, and optionally the field to quote from it. */
+interface Cite {
+  response: CachedResponse;
+  quote?: QuoteSpec;
 }
 
 interface QuoteSpec {
@@ -338,8 +306,46 @@ interface QuoteSpec {
   value: string | number;
 }
 
-function quoteField(field: string, value: string | number): QuoteSpec {
-  return { field, value };
+function cite(response: CachedResponse, field?: string, value?: string | number): Cite {
+  return field !== undefined && value !== undefined ? { response, quote: { field, value } } : { response };
+}
+
+function factMaker(propertyId: string) {
+  /** A fact is as old as the oldest response it rests on. */
+  const common = (cites: readonly Cite[]) => ({
+    property_id: propertyId,
+    source_id: NSW_SPATIAL_SOURCE.id,
+    captured_at: cites.map((c) => c.response.fetched_at).sort()[0]!,
+    citations: uniqueBy(
+      cites.map(({ response, quote }) => {
+        const text = quote ? quoteFrom(response.body, quote) : undefined;
+        return text ? { url: response.url, quote: text } : { url: response.url };
+      }),
+      (c) => `${c.url}\n${c.quote ?? ""}`,
+    ),
+  });
+  return {
+    value(
+      key: FactKey,
+      value: NonNullable<Fact["value"]>,
+      cites: readonly Cite[],
+      options: { unit?: string; confidence?: Confidence; note?: string | null } = {},
+    ): Fact {
+      return makeFact({
+        ...common(cites),
+        key,
+        value,
+        unit: options.unit ?? null,
+        method: "api",
+        confidence: options.confidence ?? "high",
+        note: options.note ?? null,
+      });
+    },
+    /** An unknown, citing every request that was tried. */
+    unknown(key: FactKey, cites: readonly Cite[], note: string): Fact {
+      return unknownFact({ ...common(cites), key, confidence: "low", note });
+    },
+  };
 }
 
 /**

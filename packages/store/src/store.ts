@@ -49,7 +49,7 @@ interface FactRow {
   captured_at: string;
   method: string;
   confidence: string;
-  citation_json: string;
+  citations_json: string;
   sources_tried_json: string | null;
   note: string | null;
   verified_by: string | null;
@@ -216,11 +216,11 @@ export class FactStore {
     const insert = this.#db.prepare(
       `insert into facts
          (id, property_id, key, value_json, unit, source_id, captured_at, method, confidence,
-          citation_json, sources_tried_json, note, verified_by, verified_at, stale_after,
+          citations_json, sources_tried_json, note, verified_by, verified_at, stale_after,
           recorded_at, superseded_by)
        values
          (@id, @property_id, @key, @value_json, @unit, @source_id, @captured_at, @method, @confidence,
-          @citation_json, @sources_tried_json, @note, @verified_by, @verified_at, @stale_after,
+          @citations_json, @sources_tried_json, @note, @verified_by, @verified_at, @stale_after,
           @recorded_at, null)`,
     );
     const supersede = this.#db.prepare("update facts set superseded_by = ? where id = ?");
@@ -268,7 +268,7 @@ function toRow(fact: Fact, recordedAt: string): Omit<FactRow, "superseded_by"> {
     captured_at: fact.captured_at,
     method: fact.method,
     confidence: fact.confidence,
-    citation_json: JSON.stringify(fact.citation),
+    citations_json: JSON.stringify(fact.citations),
     sources_tried_json: fact.sources_tried ? JSON.stringify(fact.sources_tried) : null,
     note: fact.note,
     verified_by: fact.verified_by,
@@ -285,7 +285,7 @@ const CONTENT_COLUMNS = [
   "captured_at",
   "method",
   "confidence",
-  "citation_json",
+  "citations_json",
   "sources_tried_json",
   "note",
   "stale_after",
@@ -306,7 +306,7 @@ function fromRow(row: FactRow): StoredFact {
     captured_at: row.captured_at,
     method: row.method,
     confidence: row.confidence,
-    citation: JSON.parse(row.citation_json),
+    citations: JSON.parse(row.citations_json),
     sources_tried: row.sources_tried_json ? JSON.parse(row.sources_tried_json) : null,
     note: row.note,
     verified_by: row.verified_by,

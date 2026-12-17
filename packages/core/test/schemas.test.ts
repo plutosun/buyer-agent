@@ -19,7 +19,7 @@ const base: FactInput = {
   captured_at: "2026-12-18T09:00:00.000Z",
   method: "api",
   confidence: "high",
-  citation: { url: "https://portal.spatial.nsw.gov.au/server/rest/services/x/MapServer/8/query" },
+  citations: [{ url: "https://portal.spatial.nsw.gov.au/server/rest/services/x/MapServer/8/query" }],
 };
 
 describe("FactSchema", () => {
@@ -42,8 +42,32 @@ describe("FactSchema", () => {
     expect(FactSchema.safeParse({ ...base, source_id: "" }).success).toBe(false);
   });
 
-  it("rejects a fact without a citation URL", () => {
-    expect(FactSchema.safeParse({ ...base, citation: {} }).success).toBe(false);
+  it("rejects a citation without a URL", () => {
+    expect(FactSchema.safeParse({ ...base, citations: [{}] }).success).toBe(false);
+  });
+
+  it("requires a citation for api, capture and document facts", () => {
+    for (const method of ["api", "capture_extract", "document_extract"] as const) {
+      for (const citations of [[], undefined]) {
+        const result = FactSchema.safeParse({ ...base, method, citations });
+        expect(result.success, `${method} ${JSON.stringify(citations)}`).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(["citations"]);
+      }
+    }
+  });
+
+  it("allows manual and derived facts without a citation", () => {
+    for (const method of ["manual", "derived"] as const) {
+      expect(makeFact({ ...base, method, citations: [] }).citations).toEqual([]);
+    }
+  });
+
+  it("keeps several citations in order", () => {
+    const citations = [
+      { url: "https://portal.spatial.nsw.gov.au/query?geometry=1", quote: '"planlabel":"SP89502"' },
+      { url: "https://portal.spatial.nsw.gov.au/query?geometry=2", quote: '"planlabel":"SP89503"' },
+    ];
+    expect(makeFact({ ...base, value: ["SP89502", "SP89503"], citations }).citations).toEqual(citations);
   });
 
   it("rejects a key outside the taxonomy", () => {

@@ -52,7 +52,14 @@ export function printFacts(facts: readonly StoredFact[], io: Pick<Io, "stdout">)
       io.stdout(`    ${provenance}\n`);
       if (fact.sources_tried) io.stdout(`    tried: ${fact.sources_tried.join(", ")}\n`);
       if (fact.note) io.stdout(`    note: ${fact.note}\n`);
-      io.stdout(`    cite: ${fact.citation.url}${fact.citation.quote ? `  quote: ${fact.citation.quote}` : ""}\n`);
+      for (const citation of fact.citations) {
+        const where = [
+          citation.page === undefined ? null : `page ${citation.page}`,
+          citation.selector === undefined ? null : `at ${citation.selector}`,
+          citation.quote === undefined ? null : `quote: ${citation.quote}`,
+        ].filter(Boolean);
+        io.stdout(`    cite: ${citation.url}${where.length ? `  ${where.join("  ")}` : ""}\n`);
+      }
     }
   }
 }

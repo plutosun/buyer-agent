@@ -97,7 +97,28 @@ describe("nsw-address adapter on recorded responses", () => {
     expect(f["land.area"]).toBeUndefined();
   });
 
-  it("emits valid, sourced facts whose citation is the request and whose quote is in the response", async () => {
+  it("cites both parcel requests for the strata plan numbers and the unknown lot", async () => {
+    const facts = byKey(
+      await offline().fetch(property("42-459-463-church-street-parramatta-nsw", "42/459-463 Church St, Parramatta NSW")),
+    );
+    const parcelUrls = [...recorded().keys()].filter((url) => url.includes("/MapServer/8/query")).sort();
+    const sp89502 = parcelUrls.find((url) => url.includes("151.00557608844767"))!;
+    const sp89503 = parcelUrls.find((url) => url.includes("151.00547615800096"))!;
+    expect(facts["strata.plan_number"]!.citations).toEqual([
+      { url: sp89502, quote: '"planlabel":"SP89502"' },
+      { url: sp89503, quote: '"planlabel":"SP89503"' },
+    ]);
+    expect(facts["parcel.lot_plan"]!.citations).toEqual([
+      { url: sp89502, quote: '"lotidstring":"//SP89502"' },
+      { url: sp89503, quote: '"lotidstring":"//SP89503"' },
+    ]);
+    expect(facts["address.propid"]!.citations.map((c) => c.quote)).toEqual([
+      '"propid":3768264',
+      '"propid":3781370',
+    ]);
+  });
+
+  it("emits valid, sourced facts whose citations are the requests and whose quotes are in the responses", async () => {
     const responses = recorded();
     for (const [slug, address] of [
       ["6-creigan-road-bradbury-nsw", "6 Creigan Rd, Bradbury NSW"],
@@ -106,10 +127,15 @@ describe("nsw-address adapter on recorded responses", () => {
       for (const fact of await offline().fetch(property(slug, address))) {
         expect(FactSchema.parse(fact)).toEqual(fact);
         expect(fact.source_id).toBe(NSW_SPATIAL_SOURCE.id);
-        const response = responses.get(fact.citation.url);
-        expect(response, `${fact.key} cites a recorded request`).toBeDefined();
-        expect(fact.captured_at).toBe(response!.fetched_at);
-        if (fact.citation.quote) expect(response!.body).toContain(fact.citation.quote);
+        expect(fact.citations.length, `${fact.key} has a citation`).toBeGreaterThan(0);
+        const cited = fact.citations.map((citation) => {
+          const response = responses.get(citation.url);
+          expect(response, `${fact.key} cites a recorded request`).toBeDefined();
+          if (citation.quote) expect(response!.body).toContain(citation.quote);
+          return response!;
+        });
+        // A fact is as old as the oldest response it rests on.
+        expect(fact.captured_at).toBe(cited.map((r) => r.fetched_at).sort()[0]);
       }
     }
   });

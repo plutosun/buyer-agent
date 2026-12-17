@@ -98,7 +98,7 @@ describe("ba property add and ba facts (recorded responses)", () => {
         captured_at: "2026-12-19T09:00:00.000Z",
         method: "capture_extract",
         confidence: "medium",
-        citation: { url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" },
+        citations: [{ url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" }],
       },
     ]);
     store.close();

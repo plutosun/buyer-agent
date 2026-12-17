@@ -54,6 +54,9 @@ export const CitationSchema = z.object({
 });
 export type Citation = z.infer<typeof CitationSchema>;
 
+/** Methods that read a source and so must cite it: at least one citation. */
+export const CITED_METHODS: readonly FactMethod[] = ["api", "capture_extract", "document_extract"];
+
 export const FactSchema = z
   .object({
     id: z.uuid().default(() => randomUUID()),
@@ -67,7 +70,13 @@ export const FactSchema = z
     captured_at: IsoDateTimeSchema,
     method: FactMethodSchema,
     confidence: ConfidenceSchema,
-    citation: CitationSchema,
+    /**
+     * Where the value came from: one entry per request, page or document it rests on
+     * (two quotes from one response are two entries).
+     * At least one for api, capture_extract and document_extract; an unknown cites what
+     * was tried; manual and derived facts may have none.
+     */
+    citations: z.array(CitationSchema).default([]),
     /** For an unknown: every source tried, including source_id. */
     sources_tried: z.array(SlugSchema).nullable().default(null),
     /** Why a value is uncertain or unknown, in plain words. Not a quote from the source. */
@@ -77,6 +86,13 @@ export const FactSchema = z
     stale_after: IsoDateTimeSchema.nullable().default(null),
   })
   .superRefine((fact, ctx) => {
+    if (CITED_METHODS.includes(fact.method) && fact.citations.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["citations"],
+        message: `a fact obtained by ${fact.method} has at least one citation`,
+      });
+    }
     if (fact.method === "not_found") {
       if (fact.value !== null) {
         ctx.addIssue({ code: "custom", path: ["value"], message: "a not_found fact has value null" });
