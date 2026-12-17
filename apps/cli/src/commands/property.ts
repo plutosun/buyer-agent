@@ -35,7 +35,7 @@ async function propertyAdd(args: string[], io: Io): Promise<number> {
   const store = openStore(p);
   try {
     const adapter = createNswAddressAdapter(openCache(p, io));
-    await store.upsertSource(adapter.source);
+    for (const source of adapter.sources) await store.upsertSource(source);
     const property = await store.upsertProperty({
       slug,
       address,
