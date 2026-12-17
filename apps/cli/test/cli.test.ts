@@ -55,7 +55,7 @@ describe("ba property add and ba facts (recorded responses)", () => {
     expect(await run(["facts", "bradbury"], io())).toBe(0);
     expect(out).toContain("6 Creigan Road, Bradbury NSW  [6-creigan-road-bradbury-nsw, house]");
     expect(out).toContain(`listing: ${url}`);
-    expect(out).toMatch(/parcel\.lot_plan\s+501\/\/DP1108696\n {2}source nsw-spatial-services · 2026-\S+ · api · high · unverified/);
+    expect(out).toMatch(/\nparcel\.lot_plan\n {2}501\/\/DP1108696\n {4}source nsw-spatial-services · 2026-\S+ · api · high · unverified\n/);
     expect(out).toMatch(/land\.area\s+694\.56 m2/);
   });
 
@@ -70,11 +70,48 @@ describe("ba property add and ba facts (recorded responses)", () => {
     await run(["property", "add", "42/459-463 Church St, Parramatta NSW"], io());
     out = "";
     expect(await run(["facts", "church", "--key", "strata.plan_number"], io())).toBe(0);
-    expect(out).toContain('strata.plan_number  ["SP89502","SP89503"]');
+    expect(out).toMatch(/\nstrata\.plan_number\n {2}\["SP89502","SP89503"\]\n/);
     expect(out).not.toContain("address.lga");
 
     expect(await run(["facts", "church", "--key", "vibes"], io())).toBe(2);
     expect(err).toContain('Unknown key "vibes"');
+  });
+
+  it("shows every source's current value under one key", async () => {
+    await run(["property", "add", "6 Creigan Rd, Bradbury NSW"], io());
+    const store = FactStore.open(join(root, "data", "buyer-agent.sqlite"));
+    const property = (await store.getProperty("6-creigan-road-bradbury-nsw"))!;
+    await store.upsertSource({
+      id: "unreserved-listing",
+      name: "Unreserved listing page",
+      kind: "capture",
+      url: "https://unreservedrealestate.com.au/",
+      licence_note: null,
+    });
+    await store.addFacts([
+      {
+        property_id: property.id,
+        key: "land.area",
+        value: 689,
+        unit: "m2",
+        source_id: "unreserved-listing",
+        captured_at: "2026-12-19T09:00:00.000Z",
+        method: "capture_extract",
+        confidence: "medium",
+        citation: { url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" },
+      },
+    ]);
+    store.close();
+
+    out = "";
+    expect(await run(["facts", "bradbury", "--key", "land.area"], io())).toBe(0);
+    // One key heading, then both sources' current values: nothing is picked or hidden.
+    expect(out.match(/^land\.area$/gm)).toHaveLength(1);
+    const values = [...out.matchAll(/^ {2}(\S.*)\n {4}source (\S+) · /gm)].map((m) => [m[1], m[2]]);
+    expect(values).toEqual([
+      ["694.56 m2", "nsw-spatial-services"],
+      ["689 m2", "unreserved-listing"],
+    ]);
   });
 
   it("explains an address it cannot parse", async () => {
