@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Principal_Planning_Layers/MapServer/8/query?where=EPI_NAME%3D%27Parramatta+Local+Environmental+Plan+2023%27&returnCountOnly=true&f=json",
+  "fetched_at": "2026-12-17T23:38:16.776Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"count\":799}"
+}

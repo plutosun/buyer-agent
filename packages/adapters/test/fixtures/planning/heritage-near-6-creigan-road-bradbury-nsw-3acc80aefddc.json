@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Principal_Planning_Layers/MapServer/8/query?geometry=%7B%22rings%22%3A%5B%5B%5B150.8222218%2C-34.086479%5D%2C%5B150.8223668%2C-34.0862373%5D%2C%5B150.8223699%2C-34.0862385%5D%2C%5B150.8225417%2C-34.0863055%5D%2C%5B150.8225741%2C-34.0863182%5D%2C%5B150.8226101%2C-34.0863322%5D%2C%5B150.8224937%2C-34.0865387%5D%2C%5B150.8222218%2C-34.086479%5D%5D%5D%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryPolygon&inSR=4326&distance=150&units=esriSRUnit_Meter&spatialRel=esriSpatialRelIntersects&outFields=EPI_NAME%2CLAY_CLASS%2CH_ID%2CH_NAME%2CSIG&returnGeometry=true&outSR=4326&f=json",
+  "fetched_at": "2026-12-17T23:38:16.038Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"displayFieldName\":\"EPI_NAME\",\"geometryType\":\"esriGeometryPolygon\",\"spatialReference\":{\"wkid\":4326,\"latestWkid\":4326},\"features\":[]}"
+}

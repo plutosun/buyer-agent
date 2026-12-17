@@ -36,6 +36,8 @@ export interface Adapter {
 
 /** An adapter that also collects market records (sales near the property). */
 export interface MarketAdapter extends Adapter {
+  /** The source the market sales are filed under. */
+  readonly marketSource: string;
   collect(property: Property, context?: AdapterContext): Promise<{ facts: Fact[]; marketSales: MarketSaleInput[] }>;
 }
 

@@ -1,0 +1,8 @@
+import type { Adapter } from "./adapter.ts";
+import type { HttpCache } from "./cache.ts";
+import { createPlanningAdapter } from "./planning.ts";
+
+/** The adapters `ba enrich` runs, in order. Later adapters may read earlier adapters' facts. */
+export function createEnrichAdapters(http: HttpCache): Adapter[] {
+  return [createPlanningAdapter(http)];
+}

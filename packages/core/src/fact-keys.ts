@@ -85,7 +85,43 @@ export const FACT_KEYS = {
   "planning.zone": {
     group: "planning",
     unit: null,
-    description: "Land zoning under the LEP, e.g. R2",
+    description: "Land zoning under the LEP: { code, name }, e.g. R2 Low Density Residential",
+  },
+  // Planning controls: emitted by the planning adapter (WP1a).
+  "planning.epi": {
+    group: "planning",
+    unit: null,
+    description: "The local environmental plan (LEP) that applies at the address point",
+  },
+  "planning.fsr": {
+    group: "planning",
+    unit: ":1",
+    description: "Maximum floor space ratio on the LEP map (n:1); \"none\" where the map sets none here",
+  },
+  "planning.height_m": {
+    group: "planning",
+    unit: "m",
+    description: "Maximum building height on the LEP map; \"none\" where the map sets none here",
+  },
+  "planning.min_lot_size_m2": {
+    group: "planning",
+    unit: "m2",
+    description: "Minimum lot size for subdivision on the LEP map; \"none\" where the map sets none here",
+  },
+  "planning.heritage_item": {
+    group: "planning",
+    unit: null,
+    description: "Whether the property is a heritage item on the LEP: { status: none | listed, items }",
+  },
+  "planning.heritage_conservation_area": {
+    group: "planning",
+    unit: null,
+    description: "Whether the property is in a heritage conservation area: { status: none | in_area, areas }",
+  },
+  "planning.heritage_nearby": {
+    group: "planning",
+    unit: null,
+    description: "Heritage items and conservation areas within 100 m of the lot, with distance from the lot",
   },
   "hazard.flood": {
     group: "hazard",

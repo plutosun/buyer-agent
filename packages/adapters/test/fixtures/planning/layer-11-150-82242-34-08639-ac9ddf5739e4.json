@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Principal_Planning_Layers/MapServer/11/query?geometry=150.8224159%2C-34.0863891&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=EPI_NAME%2CSYM_CODE%2CLAY_CLASS&returnGeometry=false&f=json",
+  "fetched_at": "2026-12-17T23:38:14.701Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"displayFieldName\":\"EPI_NAME\",\"features\":[{\"attributes\":{\"EPI_NAME\":\"Campbelltown Local Environmental Plan 2015\",\"SYM_CODE\":\"R2\",\"LAY_CLASS\":\"Low Density Residential\"}}]}"
+}
