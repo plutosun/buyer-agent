@@ -187,7 +187,22 @@ export const FACT_KEYS = {
   "terrain.elevation": {
     group: "terrain",
     unit: "m",
-    description: "Ground elevation at the address point",
+    description: "Ground elevation at the lot's centroid, metres AHD (the address point when the lot is not found)",
+  },
+  "terrain.elevation_range": {
+    group: "terrain",
+    unit: "m",
+    description: "Lowest and highest ground on the lot, metres AHD: { min, max }",
+  },
+  "terrain.slope_pct": {
+    group: "terrain",
+    unit: "%",
+    description: "Average slope across the lot, from a plane fitted through elevation samples",
+  },
+  "terrain.aspect": {
+    group: "terrain",
+    unit: null,
+    description: "Direction the lot falls towards: { degrees, direction } (8-point compass), or 'flat'",
   },
   "infrastructure.transmission_line_distance": {
     group: "infrastructure",

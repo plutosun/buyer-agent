@@ -8,6 +8,7 @@ import type { CachedResponse } from "../src/index.ts";
 export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse> = {
   planning: dropArcgisMetadata,
   hazards: dropArcgisMetadata,
+  terrain: dropArcgisMetadata,
 };
 
 /** Drops ArcGIS's field list and aliases (repeated in every response, not read by the adapters). */

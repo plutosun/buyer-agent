@@ -8,3 +8,4 @@ export * from "./hazards.ts";
 export * from "./nsw-address.ts";
 export * from "./planning.ts";
 export * from "./registry.ts";
+export * from "./terrain.ts";

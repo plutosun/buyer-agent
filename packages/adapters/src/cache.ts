@@ -87,7 +87,7 @@ export class HttpCache {
         ...options.headers,
         ...options.secretHeaders,
       },
-      signal: AbortSignal.timeout(this.#timeoutMs),
+      signal: AbortSignal.timeout(options.timeoutMs ?? this.#timeoutMs),
     });
     const body = await response.text();
     if (!response.ok) throw new HttpError(identity, response.status);
@@ -118,6 +118,8 @@ export interface GetOptions {
   secretHeaders?: Record<string, string>;
   /** The Accept header; application/json by default. */
   accept?: string;
+  /** For a service known to be slow; otherwise the cache's timeout. */
+  timeoutMs?: number;
 }
 
 /** The URL as cached and cited: the URL itself, plus `#header=value&...` when headers carry parameters. */
