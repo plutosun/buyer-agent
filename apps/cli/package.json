@@ -1,0 +1,15 @@
+{
+  "name": "@ba/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "ba": "./src/main.ts"
+  },
+  "dependencies": {
+    "@ba/adapters": "workspace:*",
+    "@ba/core": "workspace:*",
+    "@ba/store": "workspace:*",
+    "playwright": "1.66.0"
+  }
+}

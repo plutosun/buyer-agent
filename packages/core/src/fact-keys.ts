@@ -1,0 +1,178 @@
+/**
+ * The fact-key taxonomy (design section 6.3).
+ *
+ * Every fact's `key` must be one of these. WP0 holds the keys the address and
+ * parcel adapter emits, plus one key per source-registry group; later packages
+ * add keys here as their adapters need them.
+ */
+
+export const FACT_GROUPS = [
+  "address",
+  "parcel",
+  "land",
+  "planning",
+  "hazard",
+  "development",
+  "sales",
+  "property",
+  "strata",
+  "schools",
+  "places",
+  "transport",
+  "terrain",
+  "infrastructure",
+  "safety",
+  "people",
+  "connectivity",
+  "market",
+  "news",
+  "document",
+] as const;
+
+export type FactGroup = (typeof FACT_GROUPS)[number];
+
+export interface FactKeyDef {
+  readonly group: FactGroup;
+  /** Unit of a numeric value, or null when the value has no unit. */
+  readonly unit: string | null;
+  readonly description: string;
+}
+
+export const FACT_KEYS = {
+  // Address and parcel: emitted by the nsw-address adapter (WP0).
+  "address.formatted": {
+    group: "address",
+    unit: null,
+    description: "The address as the NSW geocoder formats it",
+  },
+  "address.geocode": {
+    group: "address",
+    unit: null,
+    description: "Address point: { lat, lng, crs }",
+  },
+  "address.propid": {
+    group: "address",
+    unit: null,
+    description: "NSW property id (propid); a list when the address matches several",
+  },
+  "address.lga": {
+    group: "address",
+    unit: null,
+    description: "Local government area (council)",
+  },
+  "address.postcode": {
+    group: "address",
+    unit: null,
+    description: "Postcode",
+  },
+  "parcel.lot_plan": {
+    group: "parcel",
+    unit: null,
+    description: "Lot/plan of the property's own lot, e.g. 501//DP1108696",
+  },
+  "land.area": {
+    group: "land",
+    unit: "m2",
+    description: "Area of the property's own lot, from the plan",
+  },
+  "strata.plan_number": {
+    group: "strata",
+    unit: null,
+    description: "Strata plan number, e.g. SP89502; a list when the address spans several plans",
+  },
+
+  // One key per remaining group; their adapters arrive in WP1 and later.
+  "planning.zone": {
+    group: "planning",
+    unit: null,
+    description: "Land zoning under the LEP, e.g. R2",
+  },
+  "hazard.flood": {
+    group: "hazard",
+    unit: null,
+    description: "Flood planning area; unknown outside the layer's coverage, never 'none'",
+  },
+  "development.nearby_das": {
+    group: "development",
+    unit: null,
+    description: "Development applications near the property",
+  },
+  "sales.history": {
+    group: "sales",
+    unit: null,
+    description: "Past sales of this property: date and price",
+  },
+  "property.bedrooms": {
+    group: "property",
+    unit: null,
+    description: "Number of bedrooms",
+  },
+  "strata.levy_quarterly": {
+    group: "strata",
+    unit: "AUD",
+    description: "Total strata levies per quarter",
+  },
+  "schools.primary_catchment": {
+    group: "schools",
+    unit: null,
+    description: "Public primary school whose catchment contains the address",
+  },
+  "places.nearby": {
+    group: "places",
+    unit: null,
+    description: "Shops, parks, gyms, childcare and medical places nearby",
+  },
+  "transport.commute": {
+    group: "transport",
+    unit: null,
+    description: "Commute times to named destinations",
+  },
+  "terrain.elevation": {
+    group: "terrain",
+    unit: "m",
+    description: "Ground elevation at the address point",
+  },
+  "infrastructure.transmission_line_distance": {
+    group: "infrastructure",
+    unit: "m",
+    description: "Distance to the nearest high-voltage transmission line",
+  },
+  "safety.crime_rate": {
+    group: "safety",
+    unit: null,
+    description: "Recorded crime rate for the suburb",
+  },
+  "people.median_age": {
+    group: "people",
+    unit: "years",
+    description: "Median age of residents (ABS Census)",
+  },
+  "connectivity.nbn_type": {
+    group: "connectivity",
+    unit: null,
+    description: "NBN technology type at the address",
+  },
+  "market.cash_rate": {
+    group: "market",
+    unit: "%",
+    description: "RBA cash rate target",
+  },
+  "news.recent": {
+    group: "news",
+    unit: null,
+    description: "Recent suburb and LGA news items, with links",
+  },
+  "document.contract": {
+    group: "document",
+    unit: null,
+    description: "The contract for sale: form edition and special conditions",
+  },
+} as const satisfies Record<string, FactKeyDef>;
+
+export type FactKey = keyof typeof FACT_KEYS;
+
+export const FACT_KEY_LIST = Object.keys(FACT_KEYS) as [FactKey, ...FactKey[]];
+
+export function isFactKey(value: string): value is FactKey {
+  return Object.hasOwn(FACT_KEYS, value);
+}

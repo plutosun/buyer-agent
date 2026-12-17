@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - apps/*
+
+# better-sqlite3 ships a prebuilt N-API binary for win32-x64 (and others) inside
+# its npm package, so its node-gyp install step is not needed. See ADR 0002.
+ignoredBuiltDependencies:
+  - better-sqlite3
