@@ -1,0 +1,7 @@
+{
+  "url": "https://maps.six.nsw.gov.au/services/public/Address_Location?houseNumber=6&roadName=Creigan&roadType=Road&suburb=Bradbury&postCode=&projection=EPSG%3A4326",
+  "fetched_at": "2026-12-17T22:25:39.538Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"addressResult\":{\"numRecs\":1,\"searchMethod\":{\"methodDescriptions\":[\"Input parameters matched\",\"Address Returned\"]},\"addresses\":[{\"objectId\":3783603,\"propid\":3307685,\"houseNumberString\":\"6\",\"houseNumberFirst\":6,\"houseNumberSecond\":0,\"roadName\":\"Creigan\",\"roadType\":\"Road\",\"suburbName\":\"Bradbury\",\"postCode\":2560,\"council\":\"Campbelltown\",\"addressType\":\"Assigned\",\"shortAddressString\":\"6 CREIGAN ROAD BRADBURY\",\"addressPoint\":{\"addressstringOid\":0,\"coordRefSys\":\"EPSG:4283\",\"centreX\":150.8224159141047,\"centreY\":-34.08638905543963},\"addressString\":\"6  Creigan Road  Bradbury 2560\"}]}}"
+}

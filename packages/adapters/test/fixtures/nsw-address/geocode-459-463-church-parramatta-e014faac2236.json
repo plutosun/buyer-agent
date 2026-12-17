@@ -1,0 +1,7 @@
+{
+  "url": "https://maps.six.nsw.gov.au/services/public/Address_Location?houseNumber=459-463&roadName=Church&roadType=Street&suburb=Parramatta&postCode=&projection=EPSG%3A4326",
+  "fetched_at": "2026-12-17T22:25:41.552Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"addressResult\":{\"numRecs\":2,\"searchMethod\":{\"methodDescriptions\":[\"Input parameters matched\",\"Addresses Returned\"]},\"addresses\":[{\"objectId\":6701311,\"propid\":3768264,\"houseNumberString\":\"459-463\",\"houseNumberFirst\":459,\"houseNumberSecond\":463,\"roadName\":\"Church\",\"roadType\":\"Street\",\"suburbName\":\"Parramatta\",\"postCode\":2150,\"council\":\"City Of Parramatta\",\"addressType\":\"Assigned\",\"shortAddressString\":\"459-463 CHURCH STREET PARRAMATTA\",\"addressPoint\":{\"addressstringOid\":0,\"coordRefSys\":\"EPSG:4283\",\"centreX\":151.00557608844767,\"centreY\":-33.80428323515624},\"addressString\":\"459 -463  Church Street  Parramatta 2150\"},{\"objectId\":6726784,\"propid\":3781370,\"houseNumberString\":\"459-463\",\"houseNumberFirst\":459,\"houseNumberSecond\":463,\"roadName\":\"Church\",\"roadType\":\"Street\",\"suburbName\":\"Parramatta\",\"postCode\":2150,\"council\":\"City Of Parramatta\",\"addressType\":\"Assigned\",\"shortAddressString\":\"459-463 CHURCH STREET PARRAMATTA\",\"addressPoint\":{\"addressstringOid\":0,\"coordRefSys\":\"EPSG:4283\",\"centreX\":151.00547615800096,\"centreY\":-33.80409081436609},\"addressString\":\"459 -463  Church Street  Parramatta 2150\"}]}}"
+}

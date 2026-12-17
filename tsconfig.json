@@ -20,6 +20,7 @@
   "include": [
     "packages/*/src",
     "packages/*/test",
+    "packages/*/scripts",
     "apps/*/src",
     "apps/*/test",
     "vitest.config.ts"
