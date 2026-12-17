@@ -103,12 +103,15 @@ Priority: **M** must for the first demo, **S** should, **C** could.
 Source   { id, name, kind: api|capture|manual|derived|document, url, licence_note }
 Fact     { id, property_id, key, value, unit, source_id, captured_at,
            method, confidence: high|medium|low,
-           citation { url, page?, selector?, quote? },
+           citations [{ url, page?, selector?, quote? }],
+           sources_tried?, note?,
            verified_by?, verified_at?, stale_after? }
-Property { id, address, gnaf_pid, lot_plan, lat, lng, type: house|strata, listing_url }
+Property { id, slug, address, gnaf_pid, lot_plan, lat, lng, type: house|strata, listing_url }
 ```
 
 - `key` comes from a fixed taxonomy (section 6.3), e.g. `planning.zone`, `hazard.flood`, `sales.history`, `strata.levy_quarterly`.
+- A fact carries a list of citations, one per request, page or document it rests on. Facts obtained by api, capture or document need at least one.
+- Facts are append-only. The current fact is per (property, key, source): a newer fact supersedes only the same source's fact for that key, so sources that disagree stay side by side. Choosing the value to show and flagging conflicts is the resolver's job (WP1).
 - A fact is shown as unverified until Jason marks it checked in the verify screen.
 - Missing facts are stored as `unknown` with the sources tried; they feed enquiries (F8).
 
