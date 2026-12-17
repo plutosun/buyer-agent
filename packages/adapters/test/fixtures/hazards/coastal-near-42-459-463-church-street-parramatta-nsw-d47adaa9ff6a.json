@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/SEPP_Resilience_and_Hazards_2021/MapServer/1/query?where=MAP_NAME+LIKE+%27%25Coastal%25%27&geometry=151.0055761%2C-33.8042832&geometryType=esriGeometryPoint&inSR=4326&distance=20000&units=esriSRUnit_Meter&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json",
+  "fetched_at": "2026-12-17T23:48:06.212Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"count\":995}"
+}

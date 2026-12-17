@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Hazard/MapServer/1/query?where=EPI_NAME%3D%27Parramatta+Local+Environmental+Plan+2023%27&geometry=151.0055761%2C-33.8042832&geometryType=esriGeometryPoint&inSR=4326&distance=2000&units=esriSRUnit_Meter&returnCountOnly=true&f=json",
+  "fetched_at": "2026-12-17T23:48:05.057Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"count\":0}"
+}

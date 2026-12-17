@@ -1,0 +1,7 @@
+{
+  "url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/Protection/MapServer/1/query?geometry=%7B%22points%22%3A%5B%5B151.0053111%2C-33.8043396%5D%2C%5B151.0054432%2C-33.8043396%5D%2C%5B151.0054432%2C-33.8042299%5D%2C%5B151.0054432%2C-33.8041201%5D%2C%5B151.0054432%2C-33.8040103%5D%2C%5B151.0054432%2C-33.8039006%5D%2C%5B151.0054432%2C-33.803681%5D%2C%5B151.0055753%2C-33.8044494%5D%2C%5B151.0055753%2C-33.8041201%5D%2C%5B151.0055753%2C-33.8040103%5D%2C%5B151.0055753%2C-33.8039006%5D%2C%5B151.0055753%2C-33.8037908%5D%5D%2C%22spatialReference%22%3A%7B%22wkid%22%3A4326%7D%7D&geometryType=esriGeometryMultipoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=EPI_NAME%2CLAY_CLASS&returnGeometry=false&f=json",
+  "fetched_at": "2026-12-17T23:48:05.225Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"displayFieldName\":\"EPI_NAME\",\"features\":[{\"attributes\":{\"EPI_NAME\":\"Parramatta Local Environmental Plan 2023\",\"LAY_CLASS\":\"Class 5\"}}]}"
+}

@@ -102,14 +102,15 @@ export async function countForEpi(
   layerUrl: string,
   epiName: string,
   label: string,
-  near?: { point: LngLat; metres: number },
+  options: { near?: { point: LngLat; metres: number }; namespace?: string } = {},
 ): Promise<{ count: number; response: CachedResponse }> {
+  const { near, namespace = NS } = options;
   const url = arcgisUrl(layerUrl, "query", {
     where: `EPI_NAME=${sqlString(epiName)}`,
     ...(near ? { ...pointGeometry(near.point), ...withinMetres(near.metres) } : {}),
     returnCountOnly: true,
   });
-  const response = await http.get(NS, url, label);
+  const response = await http.get(namespace, url, label);
   return { count: parseCount(response), response };
 }
 

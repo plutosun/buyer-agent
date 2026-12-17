@@ -126,7 +126,28 @@ export const FACT_KEYS = {
   "hazard.flood": {
     group: "hazard",
     unit: null,
-    description: "Flood planning area; unknown outside the layer's coverage, never 'none'",
+    description:
+      "LEP flood planning map: { status: affected | edge | none, categories }; unknown where the layer has no map for the area, never 'none'",
+  },
+  "hazard.bushfire": {
+    group: "hazard",
+    unit: null,
+    description: "Bushfire prone land (certified council map): { status, categories }; 'none' only where the map is shown to be loaded",
+  },
+  "hazard.acid_sulfate": {
+    group: "hazard",
+    unit: null,
+    description: "LEP acid sulfate soils class: { status, categories }; unknown where the LEP has no map in the layer",
+  },
+  "hazard.aircraft_noise": {
+    group: "hazard",
+    unit: null,
+    description: "LEP aircraft noise (ANEF) contour: { status, categories }; unknown where the LEP has no map in the layer",
+  },
+  "hazard.coastal": {
+    group: "hazard",
+    unit: null,
+    description: "Coastal zone (SEPP Resilience and Hazards 2021 coastal management areas): { status, categories }",
   },
   "development.nearby_das": {
     group: "development",
