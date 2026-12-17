@@ -28,6 +28,25 @@ function fact(propertyId: string, overrides: Partial<FactInput> = {}): FactInput
   };
 }
 
+const listing: Source = {
+  id: "unreserved-listing",
+  name: "Unreserved listing page",
+  kind: "capture",
+  url: "https://unreservedrealestate.com.au/",
+  licence_note: null,
+};
+
+function listingArea(propertyId: string): FactInput {
+  return fact(propertyId, {
+    value: 689,
+    source_id: listing.id,
+    captured_at: "2026-12-19T09:00:00.000Z",
+    method: "capture_extract",
+    confidence: "medium",
+    citation: { url: "https://unreservedrealestate.com.au/properties/1f53c06d", quote: "689 m²" },
+  });
+}
+
 describe("FactStore", () => {
   let store: FactStore;
   let propertyId: string;
@@ -109,7 +128,7 @@ describe("FactStore", () => {
     expect(await store.getFacts(propertyId, "land.area", { history: true })).toHaveLength(1);
   });
 
-  it("returns the latest fact per key by default", async () => {
+  it("returns the latest fact per key and source by default", async () => {
     await store.addFacts([
       fact(propertyId, { key: "land.area", value: 1 }),
       fact(propertyId, { key: "address.postcode", value: "2560", unit: null }),
@@ -120,6 +139,36 @@ describe("FactStore", () => {
       ["address.postcode", "2560"],
       ["land.area", 2],
     ]);
+  });
+
+  it("keeps facts from different sources for one key current side by side", async () => {
+    await store.upsertSource(listing);
+    const cadastre1 = (await store.addFacts([fact(propertyId)])).added[0]!;
+    const fromListing = (await store.addFacts([listingArea(propertyId)])).added[0]!;
+
+    // Both current: the listing's 689 does not supersede the cadastre's 694.56.
+    const both = await store.getFacts(propertyId, "land.area");
+    expect(both.map((f) => [f.source_id, f.value, f.superseded_by])).toEqual([
+      ["nsw-spatial-services", 694.56, null],
+      ["unreserved-listing", 689, null],
+    ]);
+
+    // A re-run from the cadastre supersedes only the cadastre's own fact.
+    const cadastre2 = (
+      await store.addFacts([fact(propertyId, { captured_at: "2026-12-20T09:00:00.000Z" })])
+    ).added[0]!;
+    const current = await store.getFacts(propertyId, "land.area");
+    expect(current.map((f) => f.id)).toEqual([cadastre2.id, fromListing.id]);
+
+    const history = await store.getFacts(propertyId, "land.area", { history: true });
+    expect(history.map((f) => [f.id, f.superseded_by])).toEqual([
+      [cadastre1.id, cadastre2.id],
+      [cadastre2.id, null],
+      [fromListing.id, null],
+    ]);
+
+    // And the same listing fact again changes nothing.
+    expect(await store.addFacts([listingArea(propertyId)])).toEqual({ added: [], unchanged: 1 });
   });
 
   it("rejects a fact without a source, and one naming a source it does not know", async () => {
@@ -175,7 +224,7 @@ describe("FactStore on disk", () => {
     first.close();
 
     const second = FactStore.open(path);
-    expect(second.schemaVersion()).toBe(1);
+    expect(second.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     expect(await second.getFacts(property.id)).toHaveLength(1);
     second.close();
   });

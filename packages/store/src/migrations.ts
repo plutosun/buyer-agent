@@ -37,8 +37,9 @@ create table properties (
   updated_at   text not null
 );
 
--- Append-only. A newer fact for the same (property_id, key) sets
--- superseded_by on the older one; nothing is deleted or edited otherwise.
+-- Append-only. A newer fact supersedes the current one by setting its
+-- superseded_by; nothing is deleted or edited otherwise. Since migration 2,
+-- "current" is per (property_id, key, source_id).
 create table facts (
   id                  text primary key,
   property_id         text not null references properties (id),
@@ -61,6 +62,16 @@ create table facts (
 
 create index facts_property_key on facts (property_id, key, recorded_at);
 create index facts_current on facts (property_id, key) where superseded_by is null;
+`,
+  },
+  {
+    version: 2,
+    name: "current fact per property, key and source",
+    // A newer fact supersedes only the current fact with the same key AND source, so
+    // facts from different sources for one key stay current side by side.
+    sql: `
+drop index facts_current;
+create index facts_current on facts (property_id, key, source_id) where superseded_by is null;
 `,
   },
 ];

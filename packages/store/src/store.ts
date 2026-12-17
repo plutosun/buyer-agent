@@ -28,14 +28,14 @@ export interface PropertyUpsert {
 }
 
 export interface AddFactsResult {
-  /** Facts inserted. Each supersedes the previous current fact for its key, if any. */
+  /** Facts inserted. Each supersedes the current fact with the same key and source, if any. */
   added: Fact[];
-  /** Facts skipped because they equal the current fact for their key. */
+  /** Facts skipped because they equal the current fact with the same key and source. */
   unchanged: number;
 }
 
 export interface GetFactsOptions {
-  /** Return every version, oldest first, instead of the current fact per key. */
+  /** Return every version, oldest first, instead of the current fact per key and source. */
   history?: boolean;
 }
 
@@ -202,14 +202,16 @@ export class FactStore {
   // ------------------------------------------------------------ facts
 
   /**
-   * Appends facts. A fact for a key that already has a current fact supersedes it;
-   * the older one stays in the history. A fact equal to the current one is skipped,
-   * so re-running an adapter on a cached response adds nothing.
+   * Appends facts. "Current" is per (property, key, source): a new fact supersedes only
+   * the current fact with the same key AND the same source, which stays in the history.
+   * Facts from different sources for one key stay current side by side; choosing one to
+   * show is a resolver's job, not the store's. A fact equal to the current one from its
+   * source is skipped, so re-running an adapter on a cached response adds nothing.
    */
   async addFacts(inputs: readonly FactInput[]): Promise<AddFactsResult> {
     const facts = inputs.map((input) => FactSchema.parse(input));
     const findCurrent = this.#db.prepare(
-      "select * from facts where property_id = ? and key = ? and superseded_by is null",
+      "select * from facts where property_id = ? and key = ? and source_id = ? and superseded_by is null",
     );
     const insert = this.#db.prepare(
       `insert into facts
@@ -227,7 +229,7 @@ export class FactStore {
     this.#db.transaction(() => {
       for (const fact of facts) {
         const row = toRow(fact, this.#nextRecordedAt());
-        const current = findCurrent.get(fact.property_id, fact.key) as FactRow | undefined;
+        const current = findCurrent.get(fact.property_id, fact.key, fact.source_id) as FactRow | undefined;
         if (current && sameContent(current, row)) {
           result.unchanged++;
           continue;
@@ -240,13 +242,16 @@ export class FactStore {
     return result;
   }
 
-  /** The current fact per key (or for one key); with `history`, every version, oldest first. */
+  /**
+   * The current fact for each (key, source) pair, or for one key; ordered by key, then
+   * source. With `history`, every version, oldest first within each (key, source).
+   */
   async getFacts(propertyId: string, key?: FactKey, options: GetFactsOptions = {}): Promise<StoredFact[]> {
     const where = ["property_id = @propertyId"];
     if (key) where.push("key = @key");
     if (!options.history) where.push("superseded_by is null");
     const rows = this.#db
-      .prepare(`select * from facts where ${where.join(" and ")} order by key, recorded_at`)
+      .prepare(`select * from facts where ${where.join(" and ")} order by key, source_id, recorded_at`)
       .all(key ? { propertyId, key } : { propertyId }) as FactRow[];
     return rows.map(fromRow);
   }
