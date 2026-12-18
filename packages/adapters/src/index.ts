@@ -1,6 +1,7 @@
 export * from "./adapter.ts";
 export * from "./arcgis.ts";
 export * from "./cache.ts";
+export * from "./crime.ts";
 export * from "./downloads.ts";
 export * from "./facts-helper.ts";
 export * from "./geo.ts";
@@ -15,4 +16,5 @@ export * from "./schools.ts";
 export * from "./shapefile.ts";
 export * from "./terrain.ts";
 export * from "./transport.ts";
+export * from "./xlsx.ts";
 export * from "./zip.ts";

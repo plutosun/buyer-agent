@@ -1,4 +1,5 @@
-import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { Readable } from "node:stream";
+import { createInflateRaw, deflateRawSync, inflateRawSync } from "node:zlib";
 
 /**
  * Just enough of the ZIP format for the open-data downloads (school catchments, BOCSAR,
@@ -10,6 +11,8 @@ export interface ZipEntry {
   name: string;
   /** Uncompressed bytes, inflated on first read. */
   read(): Buffer;
+  /** The uncompressed bytes as a stream, for an entry too big to hold (BOCSAR's 436 MB CSV). */
+  stream(): Readable;
   size: number;
 }
 
@@ -55,6 +58,11 @@ export function readZip(zip: Buffer): Map<string, ZipEntry> {
         else if (method === 8) cached = inflateRawSync(data);
         else throw new Error(`Zip entry ${name} uses compression method ${method}, which is not supported.`);
         return cached;
+      },
+      stream() {
+        if (method === 0) return Readable.from([Buffer.from(data)]);
+        if (method === 8) return Readable.from([data]).pipe(createInflateRaw());
+        throw new Error(`Zip entry ${name} uses compression method ${method}, which is not supported.`);
       },
     });
   }

@@ -307,7 +307,12 @@ export const FACT_KEYS = {
   "safety.crime_rate": {
     group: "safety",
     unit: null,
-    description: "Recorded crime rate for the suburb",
+    description: "Recorded incidents per 100,000 people in the LGA against the NSW rate, by offence (BOCSAR, latest year)",
+  },
+  "safety.crime_trend": {
+    group: "safety",
+    unit: null,
+    description: "Recorded incidents in the suburb, the last 24 months against the 24 before, by main offence group (BOCSAR)",
   },
   "people.median_age": {
     group: "people",

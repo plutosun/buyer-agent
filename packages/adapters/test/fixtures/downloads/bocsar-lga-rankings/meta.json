@@ -1,0 +1,10 @@
+{
+  "dataset": "bocsar-lga-rankings",
+  "url": "https://bocsar.nsw.gov.au/documents/open-datasets/LgaRankings_27_Offences.xlsx",
+  "final_url": "https://bocsar.nsw.gov.au/documents/open-datasets/LgaRankings_27_Offences.xlsx",
+  "fetched_at": "2026-12-18T00:18:52.583Z",
+  "bytes": 31430,
+  "sha256": "52150637f5e71439cd110a2c3f3bc4cb0280e13f3ef92bfd73bf45febdf2d508",
+  "file": "LgaRankings_27_Offences.xlsx",
+  "fixture_note": "Cut down for tests: the sheets Assault - domestic violence, Assault - non-domestic violence, Sexual Offences, Robbery, Break and enter dwelling, Motor vehicle theft, Steal from motor vehicle, Steal from dwelling, Malicious damage to property, each with its title rows and the rows for Campbelltown, Parramatta, the rank-1 LGA, one unranked LGA and Total NSW, unchanged. Other sheets are dropped (the workbook still lists them). Original: 881477 bytes, sha256 86c030b05feb0f36802049ea019e8df0521b17d2a6e73bfb2de8bd646e73ffc6."
+}

@@ -11,7 +11,18 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { DownloadStore, pointInRings, readShapefile, readZip, subsetShapefile, writeZip, type DownloadMeta } from "../src/index.ts";
+import { createInterface } from "node:readline";
+import {
+  DownloadStore,
+  LGA_OFFENCES,
+  pointInRings,
+  readShapefile,
+  readXlsx,
+  readZip,
+  subsetShapefile,
+  writeZip,
+  type DownloadMeta,
+} from "../src/index.ts";
 import { DOWNLOAD_FIXTURES, demoProperty } from "../test/demo.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
@@ -64,6 +75,72 @@ const MAKERS: Record<string, () => Promise<void>> = {
       download.meta,
       writeZip(files),
       "Cut down for tests: the zones that contain the demo addresses plus two others per file.",
+    );
+  },
+
+  async "bocsar-suburb"() {
+    const download = await downloads.get("bocsar-suburb");
+    if (!download) throw new Error("Run `ba data fetch bocsar-suburb` first.");
+    const zip = readZip(await readFile(download.path));
+    const entry = [...zip.values()].find((e) => e.name.toLowerCase().endsWith(".csv"))!;
+    // The demo suburbs, and two whose names contain theirs, so a loose match would show.
+    const keep = ["Bradbury", "Parramatta", "North Parramatta", "Silverwater (Parramatta)"].map((s) => `"${s}",`);
+    const lines: string[] = [];
+    let first = true;
+    for await (const line of createInterface({ input: entry.stream(), crlfDelay: Infinity })) {
+      if (first || keep.some((k) => line.startsWith(k))) lines.push(line);
+      first = false;
+    }
+    console.log(`  ${entry.name}: kept ${lines.length - 1} rows`);
+    await writeFixture(
+      "bocsar-suburb",
+      download.meta,
+      writeZip({ [entry.name]: Buffer.from(`${lines.join("\r\n")}\r\n`, "utf8") }),
+      "Cut down for tests: the header and every row for Bradbury, Parramatta, North Parramatta and Silverwater (Parramatta), unchanged.",
+    );
+  },
+
+  async "bocsar-lga-rankings"() {
+    const download = await downloads.get("bocsar-lga-rankings");
+    if (!download) throw new Error("Run `ba data fetch bocsar-lga-rankings` first.");
+    const file = await readFile(download.path);
+    const zip = readZip(file);
+    const sheets = readXlsx(file);
+    const workbook = zip.get("xl/workbook.xml")!.read().toString("utf8");
+    const rels = zip.get("xl/_rels/workbook.xml.rels")!.read().toString("utf8");
+    const files: Record<string, Buffer> = {};
+    for (const name of ["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml", "xl/styles.xml"]) {
+      files[name] = zip.get(name)!.read();
+    }
+    for (const name of LGA_OFFENCES) {
+      const sheet = sheets.find((s) => s.name === name)!;
+      const rid = new RegExp(`<sheet\\b[^>]*name="${name}"[^>]*r:id="([^"]+)"`).exec(workbook)![1]!;
+      const target = `xl/${new RegExp(`Id="${rid}"[^>]*Target="/?(?:xl/)?([^"]+)"`).exec(rels)![1]!}`;
+      const headerRow = sheet.rows.findIndex((r) => r[0] === "Local Government Area");
+      // The title rows, the two demo LGAs, the rank-1 LGA, one unranked LGA, and NSW.
+      const rateCol = sheet.rows[headerRow]!.length - 2;
+      const keepRows = new Set<number>();
+      sheet.rows.forEach((r, i) => {
+        if (i <= headerRow) keepRows.add(i);
+        else if (["Campbelltown", "Parramatta"].includes(r[0] ?? "") || /^Total NSW/.test(r[0] ?? "") || r[rateCol + 1] === "1") keepRows.add(i);
+      });
+      const unranked = sheet.rows.findIndex((r, i) => i > headerRow && r[rateCol + 1] === "nc" && !/^Total NSW/.test(r[0] ?? ""));
+      if (unranked > 0) keepRows.add(unranked);
+      // Rows are copied as they are; the others are dropped.
+      const xml = zip.get(target)!.read().toString("utf8");
+      files[target] = Buffer.from(
+        xml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>|<row\b[^>]*\br="(\d+)"[^>]*\/>/g, (row, a: string | undefined, b: string | undefined) =>
+          keepRows.has(Number(a ?? b) - 1) ? row : "",
+        ),
+        "utf8",
+      );
+      console.log(`  ${name} (${target}): kept ${keepRows.size} of ${sheet.rows.length} rows`);
+    }
+    await writeFixture(
+      "bocsar-lga-rankings",
+      download.meta,
+      writeZip(files),
+      `Cut down for tests: the sheets ${LGA_OFFENCES.join(", ")}, each with its title rows and the rows for Campbelltown, Parramatta, the rank-1 LGA, one unranked LGA and Total NSW, unchanged. Other sheets are dropped (the workbook still lists them).`,
     );
   },
 };
