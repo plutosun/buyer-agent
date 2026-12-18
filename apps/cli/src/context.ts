@@ -9,8 +9,8 @@ export interface Io {
   stderr: (text: string) => void;
   env: NodeJS.ProcessEnv;
   cwd: string;
-  /** Asks the person a question and returns the answer (interactive commands such as verify). */
-  prompt?: (question: string) => Promise<string>;
+  /** Asks the person a question and returns the answer, or null at the end of input (ba verify). */
+  prompt?: (question: string) => Promise<string | null>;
 }
 
 /** Where the CLI keeps its private files. All of them are git-ignored. */

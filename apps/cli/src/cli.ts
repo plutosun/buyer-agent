@@ -7,6 +7,7 @@ import { DOSSIER_USAGE, dossierCommand } from "./commands/dossier.ts";
 import { ENRICH_USAGE, enrichCommand } from "./commands/enrich.ts";
 import { FACTS_USAGE, factsCommand } from "./commands/facts.ts";
 import { PROPERTY_USAGE, propertyCommand } from "./commands/property.ts";
+import { VERIFY_USAGE, verifyCommand } from "./commands/verify.ts";
 
 export const USAGE = `ba: buyer-agent command line
 
@@ -14,6 +15,7 @@ ${PROPERTY_USAGE}
 ${FACTS_USAGE}
 ${ENRICH_USAGE}
 ${DOSSIER_USAGE}
+${VERIFY_USAGE}
 ${COMMUTE_USAGE}
 ${DATA_USAGE}
 ${CAPTURE_USAGE}
@@ -38,6 +40,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return await enrichCommand(args, io);
       case "dossier":
         return await dossierCommand(args, io);
+      case "verify":
+        return await verifyCommand(args, io);
       case "commute":
         return await commuteCommand(args, io);
       case "data":
