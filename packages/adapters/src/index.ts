@@ -6,6 +6,7 @@ export * from "./downloads.ts";
 export * from "./facts-helper.ts";
 export * from "./geo.ts";
 export * from "./hazards.ts";
+export * from "./market.ts";
 export * from "./nsw-address.ts";
 export * from "./osm.ts";
 export * from "./people.ts";

@@ -356,8 +356,13 @@ export const FACT_KEYS = {
   },
   "market.cash_rate": {
     group: "market",
-    unit: "%",
-    description: "RBA cash rate target",
+    unit: null,
+    description: "RBA cash rate target (area: Australia): rate in %, as-of date, and the changes in the last 12 months",
+  },
+  "market.rent_median": {
+    group: "market",
+    unit: "AUD/week",
+    description: "Median weekly rent of new bonds in the property's postcode in the latest month, by dwelling type and bedrooms (NSW Fair Trading)",
   },
   "news.recent": {
     group: "news",

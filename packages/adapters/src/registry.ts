@@ -2,6 +2,7 @@ import type { Adapter } from "./adapter.ts";
 import type { HttpCache } from "./cache.ts";
 import { createCrimeAdapter } from "./crime.ts";
 import { createHazardsAdapter } from "./hazards.ts";
+import { createMarketAdapter } from "./market.ts";
 import { createPeopleAdapter } from "./people.ts";
 import { createPlacesAdapter } from "./places.ts";
 import { createPlanningAdapter } from "./planning.ts";
@@ -12,5 +13,5 @@ import { createTransportAdapter } from "./transport.ts";
 
 /** The adapters `ba enrich` runs, in order. Later adapters may read earlier adapters' facts. */
 export function createEnrichAdapters(http: HttpCache): Adapter[] {
-  return [createPlanningAdapter(http), createHazardsAdapter(http), createTerrainAdapter(http), createSalesAdapter(http), createSchoolsAdapter(http), createTransportAdapter(http), createPlacesAdapter(http), createCrimeAdapter(), createPeopleAdapter(http)];
+  return [createPlanningAdapter(http), createHazardsAdapter(http), createTerrainAdapter(http), createSalesAdapter(http), createSchoolsAdapter(http), createTransportAdapter(http), createPlacesAdapter(http), createCrimeAdapter(), createPeopleAdapter(http), createMarketAdapter(http)];
 }

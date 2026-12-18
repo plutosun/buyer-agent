@@ -1,0 +1,10 @@
+{
+  "dataset": "rental-bond",
+  "url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-12/rentalbond_lodgements_november_2026.xlsx",
+  "final_url": "https://www.nsw.gov.au/sites/default/files/noindex/2026-12/rentalbond_lodgements_november_2026.xlsx",
+  "fetched_at": "2026-12-18T00:33:08.533Z",
+  "bytes": 22802,
+  "sha256": "0fd7d57160e490b7da513884727ca375257395949f13818bb868c53d58f2157e",
+  "file": "rental-bond-lodgements.xlsx",
+  "fixture_note": "Cut down for tests: the title and header rows, and every row with 2560 or 2150 in any cell (the demo postcodes, and other postcodes' $2,150 rents), unchanged. The definitions sheet is whole. Original: 654215 bytes, sha256 c814c5968f0621e2579daa8734789e08dfb981b8c6ca7a1deb9a9dfab211d3e4."
+}

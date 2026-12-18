@@ -12,6 +12,7 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   transport: dropArcgisMetadata,
   schools: dropArcgisMetadata,
   people: dropSdmxAnnotations,
+  market: keepRecentRbaRows,
   osm: keepUsedOsmTags,
   sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
@@ -83,4 +84,16 @@ export function dropSdmxAnnotations(entry: CachedResponse): CachedResponse {
   } catch {
     return entry;
   }
+}
+
+/** Keeps RBA table F1's header lines and its rows from the last 400 days of the file. */
+export function keepRecentRbaRows(entry: CachedResponse): CachedResponse {
+  if (!entry.url.endsWith(".csv")) return entry;
+  const lines = entry.body.split("\n");
+  const dated = (line: string) => /^\d{2}-[A-Z][a-z]{2}-\d{4},/.test(line);
+  const last = lines.filter(dated).at(-1);
+  if (!last) return entry;
+  const time = (line: string) => Date.parse(line.slice(0, 11));
+  const from = time(last) - 400 * 86_400_000;
+  return { ...entry, body: lines.filter((l) => !dated(l) || time(l) >= from).join("\n") };
 }

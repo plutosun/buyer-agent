@@ -143,6 +143,45 @@ const MAKERS: Record<string, () => Promise<void>> = {
       `Cut down for tests: the sheets ${LGA_OFFENCES.join(", ")}, each with its title rows and the rows for Campbelltown, Parramatta, the rank-1 LGA, one unranked LGA and Total NSW, unchanged. Other sheets are dropped (the workbook still lists them).`,
     );
   },
+
+  async "rental-bond"() {
+    const download = await downloads.get("rental-bond");
+    if (!download) throw new Error("Run `ba data fetch rental-bond` first.");
+    const file = await readFile(download.path);
+    const zip = readZip(file);
+    const files: Record<string, Buffer> = {};
+    for (const entry of zip.values()) files[entry.name] = entry.read();
+    const sheets = readXlsx(file);
+    const workbook = files["xl/workbook.xml"]!.toString("utf8");
+    const rels = files["xl/_rels/workbook.xml.rels"]!.toString("utf8");
+    for (const sheet of sheets) {
+      const headerRow = sheet.rows.findIndex((r) => r[0] === "Lodgement Date");
+      if (headerRow < 0) continue;
+      // The title and header, and every row with 2560 or 2150 in any cell: the demo
+      // postcodes' bonds, and other postcodes' bonds whose rent is $2,150 (so a match on
+      // the wrong column would show).
+      const keepRows = new Set<number>();
+      sheet.rows.forEach((r, i) => {
+        if (i <= headerRow || r.includes("2560") || r.includes("2150")) keepRows.add(i);
+      });
+      const rid = new RegExp(`<sheet\\b[^>]*name="${sheet.name}"[^>]*r:id="([^"]+)"`).exec(workbook)![1]!;
+      const target = `xl/${new RegExp(`Id="${rid}"[^>]*Target="/?(?:xl/)?([^"]+)"`).exec(rels)![1]!}`;
+      const xml = files[target]!.toString("utf8");
+      files[target] = Buffer.from(
+        xml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>|<row\b[^>]*\br="(\d+)"[^>]*\/>/g, (row, a: string | undefined, b: string | undefined) =>
+          keepRows.has(Number(a ?? b) - 1) ? row : "",
+        ),
+        "utf8",
+      );
+      console.log(`  ${sheet.name} (${target}): kept ${keepRows.size} of ${sheet.rows.length} rows`);
+    }
+    await writeFixture(
+      "rental-bond",
+      download.meta,
+      writeZip(files),
+      "Cut down for tests: the title and header rows, and every row with 2560 or 2150 in any cell (the demo postcodes, and other postcodes' $2,150 rents), unchanged. The definitions sheet is whole.",
+    );
+  },
 };
 
 const wanted = process.argv.slice(2);
