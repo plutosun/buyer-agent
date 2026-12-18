@@ -1,6 +1,7 @@
 export * from "./adapter.ts";
 export * from "./arcgis.ts";
 export * from "./cache.ts";
+export * from "./commute.ts";
 export * from "./crime.ts";
 export * from "./development.ts";
 export * from "./downloads.ts";

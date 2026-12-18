@@ -17,6 +17,7 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   people: dropSdmxAnnotations,
   market: keepRecentRbaRows,
   development: keepDasNearDemo,
+  commute: keepTripEssentials,
   osm: keepUsedOsmTags,
   sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
@@ -113,5 +114,30 @@ export function keepDasNearDemo(entry: CachedResponse): CachedResponse {
       DEMO_POINTS.some((p) => haversineMetres(p, { lng: Number(l.X), lat: Number(l.Y) }) <= 400),
     );
   json.Application = (json.Application ?? []).filter((a, i) => i < 3 || near(a));
+  return { ...entry, body: JSON.stringify(json) };
+}
+
+/** Keeps the parts of a TfNSW trip response the commute adapter reads (no path geometry). */
+export function keepTripEssentials(entry: CachedResponse): CachedResponse {
+  if (!entry.url.includes("/tp/trip?")) return entry;
+  type Stop = Record<string, unknown>;
+  const stop = (s: Stop) => {
+    const keep: Stop = {};
+    for (const k of ["name", "disassembledName", "departureTimePlanned", "departureTimeEstimated", "arrivalTimePlanned", "arrivalTimeEstimated"]) if (k in s) keep[k] = s[k];
+    return keep;
+  };
+  const json = JSON.parse(entry.body) as { journeys?: { legs: Record<string, unknown>[] }[] };
+  json.journeys = (json.journeys ?? []).map((j) => ({
+    legs: j.legs.map((l) => {
+      const t = l.transportation as { disassembledName?: unknown; number?: unknown; product?: { class?: unknown; name?: unknown } } | undefined;
+      return {
+        duration: l.duration,
+        origin: stop(l.origin as Stop),
+        destination: stop(l.destination as Stop),
+        ...(t ? { transportation: { disassembledName: t.disassembledName, number: t.number, product: { class: t.product?.class, name: t.product?.name } } } : {}),
+        ...(l.footPathInfo ? { footPathInfo: (l.footPathInfo as { duration?: unknown; position?: unknown }[]).map((f) => ({ duration: f.duration, position: f.position })) } : {}),
+      };
+    }),
+  }));
   return { ...entry, body: JSON.stringify(json) };
 }

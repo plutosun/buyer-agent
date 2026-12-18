@@ -13,11 +13,13 @@
  * Credentials are never part of a cached response (HttpCache does not store secret
  * headers), so fixtures cannot hold them either.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   DownloadStore,
   HttpCache,
+  commuteFact,
   createEnrichAdapters,
   isMarketAdapter,
   type AdapterContext,
@@ -51,6 +53,18 @@ if (adapters.length === 0) {
   process.exit(2);
 }
 const env: Record<string, string | undefined> = { ...process.env };
+// The commute adapter's API key, from the root .env (git-ignored). It is sent as a header
+// the cache never stores, so it cannot reach a fixture; it is never printed.
+const dotenv = join(ROOT, ".env");
+if (!env.TFNSW_API_KEY && existsSync(dotenv)) {
+  const line = readFileSync(dotenv, "utf8").split(/\r?\n/).find((l) => l.startsWith("TFNSW_API_KEY="));
+  if (line) env.TFNSW_API_KEY = line.slice("TFNSW_API_KEY=".length).trim();
+}
+/** The demo personas' own destinations, recorded with the defaults. */
+const PERSONA_DESTINATIONS = {
+  bradbury: [{ label: "Campbelltown Hospital", query: "Campbelltown Hospital" }],
+  parramatta: [{ label: "Parramatta CBD", query: "Parramatta CBD" }],
+} as const;
 
 for (const adapter of adapters) {
   const properties = (["bradbury", "parramatta"] as const).filter((w) => !process.argv.some((a) => a.startsWith("--only-") && a !== `--only-${w}`));
@@ -63,7 +77,11 @@ for (const adapter of adapters) {
     };
     const property = demoProperty(which);
     const collected = isMarketAdapter(adapter) ? await adapter.collect(property, context) : null;
-    const facts = collected ? collected.facts : await adapter.fetch(property, context);
+    const facts = collected
+      ? collected.facts
+      : adapter.id === "commute"
+        ? [await commuteFact(cache, property, context, PERSONA_DESTINATIONS[which])]
+        : await adapter.fetch(property, context);
     const sales = collected ? `, ${collected.marketSales.length} market sale(s)` : "";
     console.log(`${adapter.id} ${which}: ${facts.length} facts, ${facts.filter((f) => f.method === "not_found").length} unknown${sales}`);
   }
