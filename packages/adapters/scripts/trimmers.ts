@@ -1,4 +1,7 @@
-import type { CachedResponse } from "../src/index.ts";
+import { haversineMetres, type CachedResponse } from "../src/index.ts";
+import { demoProperty } from "../test/demo.ts";
+
+const DEMO_POINTS = (["bradbury", "parramatta"] as const).map((w) => ({ lat: demoProperty(w).lat!, lng: demoProperty(w).lng! }));
 
 /**
  * How each namespace's responses are cut down before they become test fixtures. A
@@ -13,6 +16,7 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   schools: dropArcgisMetadata,
   people: dropSdmxAnnotations,
   market: keepRecentRbaRows,
+  development: keepDasNearDemo,
   osm: keepUsedOsmTags,
   sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
@@ -96,4 +100,18 @@ export function keepRecentRbaRows(entry: CachedResponse): CachedResponse {
   const time = (line: string) => Date.parse(line.slice(0, 11));
   const from = time(last) - 400 * 86_400_000;
   return { ...entry, body: lines.filter((l) => !dated(l) || time(l) >= from).join("\n") };
+}
+
+/**
+ * Keeps an Online DA page's applications within 400 m of a demo property, and the
+ * page's first three (far away, so "not nearby" is tested on real rows).
+ */
+export function keepDasNearDemo(entry: CachedResponse): CachedResponse {
+  const json = JSON.parse(entry.body) as { Application?: { Location?: { X?: string; Y?: string }[] }[] };
+  const near = (a: { Location?: { X?: string; Y?: string }[] }) =>
+    (a.Location ?? []).some((l) =>
+      DEMO_POINTS.some((p) => haversineMetres(p, { lng: Number(l.X), lat: Number(l.Y) }) <= 400),
+    );
+  json.Application = (json.Application ?? []).filter((a, i) => i < 3 || near(a));
+  return { ...entry, body: JSON.stringify(json) };
 }

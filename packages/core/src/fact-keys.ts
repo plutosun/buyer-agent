@@ -149,10 +149,15 @@ export const FACT_KEYS = {
     unit: null,
     description: "Coastal zone (SEPP Resilience and Hazards 2021 coastal management areas): { status, categories }",
   },
+  "development.subject_das": {
+    group: "development",
+    unit: null,
+    description: "Development applications on the property's lot or address in the last 3 years (NSW Planning Portal applications only)",
+  },
   "development.nearby_das": {
     group: "development",
     unit: null,
-    description: "Development applications near the property",
+    description: "Development applications within 200 m in the last 3 years, nearest first (NSW Planning Portal applications only)",
   },
   "sales.history": {
     group: "sales",
