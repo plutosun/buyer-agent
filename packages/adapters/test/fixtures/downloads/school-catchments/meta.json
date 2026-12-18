@@ -1,0 +1,10 @@
+{
+  "dataset": "school-catchments",
+  "url": "https://data.nsw.gov.au/data/dataset/8b1e8161-7252-43d9-81ed-6311569cb1d7/resource/32d6f502-ddb1-45d9-b114-5e34ddfd33ac/download/catchments.zip",
+  "final_url": "https://data.nsw.gov.au/data/dataset/8b1e8161-7252-43d9-81ed-6311569cb1d7/resource/32d6f502-ddb1-45d9-b114-5e34ddfd33ac/download/catchments.zip",
+  "fetched_at": "2026-12-18T00:05:21.645Z",
+  "bytes": 21139,
+  "sha256": "16faa21ab5c9ab53fba5ccbd344555742f79fd56a5b478e305c1b3499b048d45",
+  "file": "catchments.zip",
+  "fixture_note": "Cut down for tests: the zones that contain the demo addresses plus two others per file. Original: 8574060 bytes, sha256 074ca6582235ee1cc39ff09ef4c25087dc5c808e2d3837a05f9892431accae40."
+}

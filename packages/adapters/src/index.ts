@@ -9,4 +9,7 @@ export * from "./nsw-address.ts";
 export * from "./planning.ts";
 export * from "./registry.ts";
 export * from "./sales.ts";
+export * from "./schools.ts";
+export * from "./shapefile.ts";
 export * from "./terrain.ts";
+export * from "./zip.ts";

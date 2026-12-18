@@ -192,7 +192,22 @@ export const FACT_KEYS = {
   "schools.primary_catchment": {
     group: "schools",
     unit: null,
-    description: "Public primary school whose catchment contains the address",
+    description: "Public primary school whose catchment contains the address: { school, use_id, catch_type }",
+  },
+  "schools.secondary_catchment": {
+    group: "schools",
+    unit: null,
+    description: "Public high schools whose catchments contain the address (co-ed and single-sex zones overlap)",
+  },
+  "schools.future_catchment": {
+    group: "schools",
+    unit: null,
+    description: "Announced catchment changes covering the address, with the first year they apply; { status: 'none' } if none",
+  },
+  "schools.nearby": {
+    group: "schools",
+    unit: null,
+    description: "Operational schools within 2 km by type, nearest first: { within_m, primary, combined, secondary }",
   },
   "places.nearby": {
     group: "places",

@@ -80,6 +80,8 @@ export interface ValueOptions {
   unit?: string | null;
   confidence?: Confidence;
   note?: string | null;
+  /** "api" by default; "document_extract" for a value read from a downloaded file, "derived" for one computed from other facts. */
+  method?: "api" | "document_extract" | "derived";
 }
 
 export interface FactMaker {
@@ -107,7 +109,7 @@ export function factMaker(propertyId: string, sourceId: string, fallbackCaptured
         key,
         value,
         unit: options.unit ?? null,
-        method: "api",
+        method: options.method ?? "api",
         confidence: options.confidence ?? "high",
         note: options.note ?? null,
       });

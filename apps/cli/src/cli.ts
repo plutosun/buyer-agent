@@ -1,6 +1,7 @@
 import { AddressParseError } from "@ba/core";
 import { UsageError, type Io } from "./context.ts";
 import { CAPTURE_USAGE, captureCommand } from "./commands/capture.ts";
+import { DATA_USAGE, dataCommand } from "./commands/data.ts";
 import { ENRICH_USAGE, enrichCommand } from "./commands/enrich.ts";
 import { FACTS_USAGE, factsCommand } from "./commands/facts.ts";
 import { PROPERTY_USAGE, propertyCommand } from "./commands/property.ts";
@@ -10,9 +11,11 @@ export const USAGE = `ba: buyer-agent command line
 ${PROPERTY_USAGE}
 ${FACTS_USAGE}
 ${ENRICH_USAGE}
+${DATA_USAGE}
 ${CAPTURE_USAGE}
 
-Files: data/buyer-agent.sqlite (BA_DB), data/cache/ (BA_CACHE_DIR), captures/, .profile/.
+Files: data/buyer-agent.sqlite (BA_DB), data/cache/ (BA_CACHE_DIR), data/downloads/ (BA_DOWNLOADS_DIR),
+captures/, .profile/, .env.
 All are private and git-ignored.
 `;
 
@@ -29,6 +32,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return await captureCommand(args, io);
       case "enrich":
         return await enrichCommand(args, io);
+      case "data":
+        return await dataCommand(args, io);
       case undefined:
       case "help":
       case "--help":
