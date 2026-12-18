@@ -61,10 +61,10 @@ for (const adapter of adapters) {
       env,
     };
     const property = demoProperty(which);
-    const facts = isMarketAdapter(adapter)
-      ? (await adapter.collect(property, context)).facts
-      : await adapter.fetch(property, context);
-    console.log(`${adapter.id} ${which}: ${facts.length} facts, ${facts.filter((f) => f.method === "not_found").length} unknown`);
+    const collected = isMarketAdapter(adapter) ? await adapter.collect(property, context) : null;
+    const facts = collected ? collected.facts : await adapter.fetch(property, context);
+    const sales = collected ? `, ${collected.marketSales.length} market sale(s)` : "";
+    console.log(`${adapter.id} ${which}: ${facts.length} facts, ${facts.filter((f) => f.method === "not_found").length} unknown${sales}`);
   }
 }
 // Let the fixture writes finish.

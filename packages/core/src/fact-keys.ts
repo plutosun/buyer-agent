@@ -157,7 +157,17 @@ export const FACT_KEYS = {
   "sales.history": {
     group: "sales",
     unit: null,
-    description: "Past sales of this property: date and price",
+    description: "Past sales of this property: [{ date, price, dealing, area_m2 }]",
+  },
+  "sales.land_value": {
+    group: "sales",
+    unit: "AUD",
+    description: "Latest Valuer General land value (base date in the note)",
+  },
+  "sales.land_value_history": {
+    group: "sales",
+    unit: "AUD",
+    description: "Valuer General land values by base date: [{ base_date, land_value }]",
   },
   "property.bedrooms": {
     group: "property",
@@ -168,6 +178,16 @@ export const FACT_KEYS = {
     group: "strata",
     unit: "AUD",
     description: "Total strata levies per quarter",
+  },
+  "strata.building_sales": {
+    group: "strata",
+    unit: null,
+    description: "The latest unit sale the Valuer General holds per strata building: [{ propid, unit, date, price, dealing }]",
+  },
+  "strata.building_land_values": {
+    group: "strata",
+    unit: "AUD",
+    description: "Land value of the strata site per building parcel: [{ propid, area_m2, land_value, base_date, basis }]",
   },
   "schools.primary_catchment": {
     group: "schools",

@@ -86,6 +86,23 @@ describe("ba enrich (recorded responses)", () => {
     expect(after?.value).toEqual({ code: "R2", name: "Low Density Residential" });
   });
 
+  it("stores nearby sales in the market table, replacing the previous set", async () => {
+    await run(["property", "add", "6 Creigan Rd, Bradbury NSW"], io());
+    out = "";
+    expect(await run(["enrich", "bradbury", "--only", "sales"], io())).toBe(0);
+    expect(out).toMatch(/sales\s+\d+ new, 0 unchanged, 2 unknown, 40 nearby sale\(s\) stored/);
+    expect(await run(["enrich", "bradbury", "--only", "sales"], io())).toBe(0);
+    const store = FactStore.open(join(root, "data", "buyer-agent.sqlite"));
+    try {
+      const property = await store.getProperty("6-creigan-road-bradbury-nsw");
+      const sales = await store.getMarketSales(property!.id);
+      expect(sales).toHaveLength(40);
+      expect(sales[0]!.source_id).toBe("nsw-valuer-general");
+    } finally {
+      store.close();
+    }
+  });
+
   it("rejects an adapter it does not have", async () => {
     await run(["property", "add", "6 Creigan Rd, Bradbury NSW"], io());
     expect(await run(["enrich", "bradbury", "--only", "vibes"], io())).toBe(2);

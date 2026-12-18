@@ -177,6 +177,15 @@ function toLngLatRings(rings: number[][][], wkid: number | undefined): Rings {
   );
 }
 
+/**
+ * The NSW property ids (Valuer General propid) of the address, from the same cached
+ * geocoder request as the address adapter. A strata address has one per strata building.
+ */
+export async function fetchPropids(http: HttpCache, property: Property): Promise<{ propids: number[]; response: CachedResponse }> {
+  const found = await lookup(http, property);
+  return { propids: found.matches.map((m) => m.propid), response: found.geocodeResponse };
+}
+
 /** The property's own land, as the cadastre has it: for a strata unit, the strata plans' footprint. */
 export interface Lot {
   /** The first matching address point. */

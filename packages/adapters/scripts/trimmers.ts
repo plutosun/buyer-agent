@@ -9,6 +9,7 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   planning: dropArcgisMetadata,
   hazards: dropArcgisMetadata,
   terrain: dropArcgisMetadata,
+  sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
 
 /** Drops ArcGIS's field list and aliases (repeated in every response, not read by the adapters). */
@@ -29,4 +30,25 @@ export function keepFeatures(entry: CachedResponse, keep: (feature: unknown, ind
   const json = JSON.parse(dropArcgisMetadata(entry).body) as { features: unknown[] };
   json.features = json.features.filter(keep);
   return { ...entry, body: JSON.stringify(json) };
+}
+
+/**
+ * The nearby-sales responses hold hundreds of sales; the fixture keeps the 40 nearest
+ * from 2025-2026 and the 6 nearest from 2024 (some of those fall outside the 24-month
+ * window, which exercises the date filter), in the response's own order. The adapter
+ * test asserts on this cut, not the live count.
+ */
+export function keepSomeNearbySales(entry: CachedResponse): CachedResponse {
+  const [lng, lat] = (new URL(entry.url).searchParams.get("geometry") ?? "0,0").split(",").map(Number) as [number, number];
+  type Sale = { attributes?: { OBJECTID?: number; sale_date?: unknown }; geometry?: { x?: number; y?: number } };
+  const features = (JSON.parse(entry.body) as { features: Sale[] }).features;
+  const distance = (f: Sale) => Math.hypot(((f.geometry?.x ?? 0) - lng) * Math.cos((lat * Math.PI) / 180), (f.geometry?.y ?? 0) - lat);
+  const nearest = (pattern: RegExp, n: number) =>
+    features
+      .filter((f) => pattern.test(String(f.attributes?.sale_date ?? "")))
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, n)
+      .map((f) => f.attributes?.OBJECTID);
+  const keep = new Set([...nearest(/ 202[56]$/, 40), ...nearest(/ 2024$/, 6)]);
+  return keepFeatures(entry, (feature) => keep.has((feature as Sale).attributes?.OBJECTID));
 }

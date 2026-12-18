@@ -1,0 +1,7 @@
+{
+  "url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/Valuation/MapServer/1/query?where=propid+IN+%283307685%29&outFields=OBJECTID%2Cpropid%2Cdealing%2Chouse_no%2Cstreet%2Csuburb%2Cpostcode%2Cprice%2Csale_date%2Carea%2Cstrata%2Cdeal_props&returnGeometry=true&outSR=4326&geometryPrecision=6&orderByFields=OBJECTID&f=json",
+  "fetched_at": "2026-12-17T23:58:52.891Z",
+  "status": 200,
+  "content_type": "text/plain;charset=utf-8",
+  "body": "{\"displayFieldName\":\"urbanity\",\"geometryType\":\"esriGeometryPoint\",\"spatialReference\":{\"wkid\":4326,\"latestWkid\":4326},\"features\":[{\"attributes\":{\"OBJECTID\":1020712,\"propid\":3307685,\"dealing\":\"AM941375\",\"house_no\":\"6\",\"street\":\"CREIGAN ROAD\",\"suburb\":\"BRADBURY\",\"postcode\":2560,\"price\":545000,\"sale_date\":\"23 October 2017\",\"area\":689.4,\"strata\":0,\"deal_props\":1},\"geometry\":{\"x\":150.822419,\"y\":-34.086396}}]}"
+}
