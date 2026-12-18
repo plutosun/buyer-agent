@@ -1,0 +1,7 @@
+{
+  "url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/Valuation/MapServer/5/query?where=propid+IN+%283307685%29&outFields=propid%2Caddress%2Cprop_area%2Czone_desc%2Cbasis_desc%2Cval1_bd%2Cval1_lv%2Cval2_bd%2Cval2_lv%2Cval3_bd%2Cval3_lv%2Cval4_bd%2Cval4_lv%2Cval5_bd%2Cval5_lv&returnGeometry=false&f=json",
+  "fetched_at": "2026-12-17T23:58:52.959Z",
+  "status": 200,
+  "content_type": "text/plain;charset=utf-8",
+  "body": "{\"displayFieldName\":\"urbanity\",\"features\":[{\"attributes\":{\"propid\":3307685,\"address\":\"6 CREIGAN RD, BRADBURY NSW 2560    \",\"prop_area\":\"689.4 square metres\",\"zone_desc\":\"R2 - Low Density Residential\",\"basis_desc\":\"6A(1) - The land value is the freehold value of the land excluding any structural improvements\",\"val1_bd\":\"1 July 2026\",\"val1_lv\":\" $647,000\",\"val2_bd\":\"1 July 2025\",\"val2_lv\":\" $647,000\",\"val3_bd\":\"1 July 2024\",\"val3_lv\":\" $600,000\",\"val4_bd\":\"1 July 2023\",\"val4_lv\":\" $522,000\",\"val5_bd\":\"1 July 2022\",\"val5_lv\":\" $538,000\"}}]}"
+}

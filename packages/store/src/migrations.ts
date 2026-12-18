@@ -84,4 +84,53 @@ alter table facts rename column citation_json to citations_json;
 update facts set citations_json = '[' || citations_json || ']';
 `,
   },
+  {
+    version: 4,
+    name: "source tier, market sales, verifications",
+    // tier ranks sources for the resolver. market_sales holds sales near a property
+    // (records for the valuation, not facts about the property). verifications holds
+    // Jason's checks; fact rows are never edited. The only source stored before this
+    // migration is WP0's address source, an official one.
+    sql: `
+alter table sources add column tier text not null default 'third_party'
+  check (tier in ('manual', 'official', 'listing', 'third_party'));
+update sources set tier = 'official' where id = 'nsw-spatial-services';
+
+create table market_sales (
+  id                  text primary key,
+  property_id         text not null references properties (id),
+  source_id           text not null references sources (id),
+  address             text not null,
+  price               double precision,
+  contract_date       text,
+  settlement_date     text,
+  sale_date           text not null,
+  area_m2             double precision,
+  strata              smallint not null check (strata in (0, 1)),
+  dealing_number      text,
+  source_property_id  text,
+  distance_m          double precision not null,
+  lat                 double precision,
+  lng                 double precision,
+  captured_at         text not null,
+  citations_json      text not null,
+  note                text,
+  recorded_at         text not null
+);
+create index market_sales_property on market_sales (property_id, source_id, sale_date);
+
+create table verifications (
+  id                  text primary key,
+  property_id         text not null references properties (id),
+  fact_id             text not null references facts (id),
+  key                 text not null,
+  action              text not null check (action in ('accepted', 'corrected')),
+  correction_fact_id  text references facts (id),
+  verified_by         text not null,
+  verified_at         text not null,
+  note                text
+);
+create index verifications_fact on verifications (property_id, fact_id);
+`,
+  },
 ];

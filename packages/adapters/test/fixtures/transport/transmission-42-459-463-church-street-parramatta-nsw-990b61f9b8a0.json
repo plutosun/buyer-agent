@@ -1,0 +1,7 @@
+{
+  "url": "https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Features_of_Interest_Category/MapServer/6/query?geometry=151.0055761%2C-33.8042832&geometryType=esriGeometryPoint&inSR=4326&distance=500&units=esriSRUnit_Meter&spatialRel=esriSpatialRelIntersects&outFields=objectid%2Cvoltage%2Coperationalstatus&returnGeometry=true&outSR=4326&f=json",
+  "fetched_at": "2026-12-18T00:13:04.868Z",
+  "status": 200,
+  "content_type": "application/json;charset=UTF-8",
+  "body": "{\"displayFieldName\":\"generalname\",\"geometryType\":\"esriGeometryPolyline\",\"spatialReference\":{\"wkid\":4326,\"latestWkid\":4326},\"features\":[{\"attributes\":{\"objectid\":4627,\"voltage\":5,\"operationalstatus\":1},\"geometry\":{\"paths\":[[[151.00930347244952,-33.81495565059794],[151.00944450255926,-33.81451409430046],[151.00978484727096,-33.81354567028552],[151.01002151382247,-33.812872260942925],[151.01010257509876,-33.812657564022345],[151.01068181867544,-33.81112336097018],[151.00918275504506,-33.8107961851966],[151.00965865193984,-33.80899968693187],[151.009979876909,-33.807345966965535],[151.00917085955402,-33.80723293994368],[151.00903404254302,-33.80742329923261]]]}}]}"
+}

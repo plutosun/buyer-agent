@@ -1,0 +1,10 @@
+{
+  "dataset": "bocsar-suburb",
+  "url": "https://bocsarblob.blob.core.windows.net/bocsar-open-data/SuburbData.zip",
+  "final_url": "https://bocsarblob.blob.core.windows.net/bocsar-open-data/SuburbData.zip",
+  "fetched_at": "2026-12-18T00:18:52.186Z",
+  "bytes": 39834,
+  "sha256": "49c850b2ae9ec6cce98008ad15debb1523167b8cf4882fff1ce57d1c5be51dec",
+  "file": "SuburbData.zip",
+  "fixture_note": "Cut down for tests: the header and every row for Bradbury, Parramatta, North Parramatta and Silverwater (Parramatta), unchanged. Original: 13077349 bytes, sha256 15b7b17c424d0aa2f3b2cf5f16d1362450d382f34ddbadd1e5f4713c3198c51b."
+}

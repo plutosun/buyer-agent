@@ -1,0 +1,7 @@
+{
+  "url": "https://api.transport.nsw.gov.au/v1/tp/stop_finder?outputFormat=rapidJSON&type_sf=any&name_sf=Town+Hall+Station&coordOutputFormat=EPSG%3A4326&TfNSWSF=true&version=10.2.1.42",
+  "fetched_at": "2026-12-18T01:14:16.272Z",
+  "status": 200,
+  "content_type": "application/json",
+  "body": "{\"version\":\"10.6.21.17\",\"systemMessages\":[{\"type\":\"error\",\"module\":\"BROKER\",\"code\":-8011,\"text\":\"\"}],\"locations\":[{\"id\":\"200070\",\"isGlobalId\":true,\"name\":\"Town Hall Station, Sydney\",\"disassembledName\":\"Town Hall Station\",\"coord\":[-33.873539,151.20693],\"type\":\"stop\",\"matchQuality\":996,\"isBest\":true,\"parent\":{\"id\":\"placeID:95301001:1\",\"name\":\"Sydney\",\"type\":\"locality\"},\"properties\":{\"stopId\":\"10101101\",\"mainLocality\":\"Sydney\"},\"modes\":[1,4,5,11]},{\"id\":\"poiID:858281032:95301001:-1:Town Hall Police Station:Sydney:Town Hall Police Station:ANY:POI:4889226:3756203:GDAV:nsw\",\"name\":\"Town Hall Police Station, Sydney\",\"disassembledName\":\"Town Hall Police Station\",\"coord\":[-33.874396,151.207156],\"type\":\"poi\",\"matchQuality\":243,\"isBest\":false,\"parent\":{\"id\":\"placeID:95301001:-1\",\"name\":\"Sydney\",\"type\":\"locality\"}}]}"
+}

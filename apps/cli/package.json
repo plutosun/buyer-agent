@@ -9,6 +9,7 @@
   "dependencies": {
     "@ba/adapters": "workspace:*",
     "@ba/core": "workspace:*",
+    "@ba/resolver": "workspace:*",
     "@ba/store": "workspace:*",
     "playwright": "1.66.0"
   }

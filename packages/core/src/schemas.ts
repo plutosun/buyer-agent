@@ -15,14 +15,29 @@ export const IsoDateTimeSchema = z.iso.datetime({ offset: true });
 export const SOURCE_KINDS = ["api", "capture", "manual", "derived", "document"] as const;
 export const SourceKindSchema = z.enum(SOURCE_KINDS);
 
+/**
+ * Who stands behind a source, for the resolver's rank (design 6.1, WP1a):
+ * - manual: Jason's own entries and corrections in the verify screen;
+ * - official: a government body publishing its own records;
+ * - listing: the listing of the property for sale (Unreserved);
+ * - third_party: anyone else (portals, OpenStreetMap, data brokers).
+ * A source that does not say is ranked lowest.
+ */
+export const SOURCE_TIERS = ["manual", "official", "listing", "third_party"] as const;
+export const SourceTierSchema = z.enum(SOURCE_TIERS);
+export type SourceTier = z.infer<typeof SourceTierSchema>;
+
 export const SourceSchema = z.object({
   id: SlugSchema,
   name: z.string().min(1),
   kind: SourceKindSchema,
   url: z.url().nullable(),
   licence_note: z.string().min(1).nullable(),
+  tier: SourceTierSchema.default("third_party"),
 });
 export type Source = z.infer<typeof SourceSchema>;
+/** What a caller supplies: the tier may be left out. */
+export type SourceInput = z.input<typeof SourceSchema>;
 
 // ---------------------------------------------------------------- Fact
 
@@ -168,6 +183,71 @@ export const PropertySchema = z.object({
   updated_at: IsoDateTimeSchema,
 });
 export type Property = z.infer<typeof PropertySchema>;
+
+// ---------------------------------------------------------------- Market sale
+
+/**
+ * A sale near a property: a market record kept for the valuation (WP4), not a fact
+ * about the property. One row per sale record the source returned.
+ */
+export const MarketSaleSchema = z.object({
+  id: z.uuid().default(() => randomUUID()),
+  /** The property this record was collected for (its comparables). */
+  property_id: z.string().min(1),
+  source_id: SlugSchema,
+  address: z.string().min(1),
+  price: z.number().nonnegative().nullable(),
+  /** ISO dates (YYYY-MM-DD). The source may give only one date without saying which. */
+  contract_date: z.iso.date().nullable(),
+  settlement_date: z.iso.date().nullable(),
+  /** The date the source gives for the sale, whichever kind it is. */
+  sale_date: z.iso.date(),
+  area_m2: z.number().nonnegative().nullable(),
+  strata: z.boolean(),
+  dealing_number: z.string().min(1).nullable(),
+  /** The source's own property id, when it has one. */
+  source_property_id: z.string().min(1).nullable(),
+  distance_m: z.number().nonnegative(),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  captured_at: IsoDateTimeSchema,
+  citations: z.array(CitationSchema).min(1),
+  note: z.string().min(1).nullable().default(null),
+});
+export type MarketSale = z.infer<typeof MarketSaleSchema>;
+export type MarketSaleInput = z.input<typeof MarketSaleSchema>;
+
+// ---------------------------------------------------------------- Verification
+
+/**
+ * Jason's check of one fact, kept apart from the fact rows (facts are never edited).
+ * accepted: the fact is right as stored. corrected: it was wrong; the correction is a
+ * new manual fact (correction_fact_id) that cites the original.
+ */
+export const VERIFICATION_ACTIONS = ["accepted", "corrected"] as const;
+export const VerificationSchema = z
+  .object({
+    id: z.uuid().default(() => randomUUID()),
+    property_id: z.string().min(1),
+    fact_id: z.uuid(),
+    key: FactKeySchema,
+    action: z.enum(VERIFICATION_ACTIONS),
+    correction_fact_id: z.uuid().nullable().default(null),
+    verified_by: z.string().min(1),
+    verified_at: IsoDateTimeSchema,
+    note: z.string().min(1).nullable().default(null),
+  })
+  .superRefine((v, ctx) => {
+    if ((v.action === "corrected") !== (v.correction_fact_id !== null)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["correction_fact_id"],
+        message: "a correction names the new fact; an acceptance does not",
+      });
+    }
+  });
+export type Verification = z.infer<typeof VerificationSchema>;
+export type VerificationInput = z.input<typeof VerificationSchema>;
 
 // ---------------------------------------------------------------- Capture
 

@@ -63,3 +63,13 @@ export function printFacts(facts: readonly StoredFact[], io: Pick<Io, "stdout">)
     }
   }
 }
+
+/**
+ * A value on one line: text as is, anything else as compact JSON, with the unit, cut at
+ * `max` characters (the whole value is in `ba facts` and `--json`).
+ */
+export function compactValue(value: unknown, unit: string | null, max = 200): string {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  const shown = text.length > max ? `${text.slice(0, max)}... (${text.length} chars)` : text;
+  return unit ? `${shown} ${unit}` : shown;
+}

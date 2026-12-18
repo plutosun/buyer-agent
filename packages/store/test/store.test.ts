@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { FactInput, Source } from "@ba/core";
+import type { FactInput, SourceInput as Source } from "@ba/core";
 import { FactStore, MIGRATIONS } from "../src/index.ts";
 
 const source: Source = {
@@ -252,9 +252,11 @@ describe("FactStore on disk", () => {
     db.close();
 
     const store = FactStore.open(path);
-    expect(store.schemaVersion()).toBe(3);
+    expect(store.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     const [migrated] = await store.getFacts("p1");
     expect(migrated!.citations).toEqual([{ url: "https://portal.spatial.nsw.gov.au/q", quote: "x" }]);
+    // Stored before sources had a tier: WP0's address source becomes official, not the third-party default.
+    expect((await store.getSource("nsw-spatial-services"))?.tier).toBe("official");
     store.close();
   });
 });

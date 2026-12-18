@@ -118,3 +118,23 @@ Store verifications in their own table rather than editing fact rows. `ba dossie
 - The number of nearby sales stored per property.
 - The test and type-check summary lines, and `git log --oneline main..`.
 - What you did not verify, and any design point to decide.
+
+## Status (2026-12-18, branch `feature/wp1a-gov-adapters`)
+
+- [x] Foundation: source tier, market sales and verifications tables (7b9f967)
+- [x] 1. Planning controls, and `ba enrich` (e520e41)
+- [x] 2. Hazards with a coverage test per layer (e264b00)
+- [x] 3. Elevation, slope, aspect (92dd3f7)
+- [x] 4. Sales: subject history and land values as facts, nearby sales as market records (a95e089)
+- [x] 5. Schools, and `ba data fetch` (c7ce0bd)
+- [x] 6. Transmission lines and transport (7972315)
+- [x] 7. Places (fca9fea)
+- [x] 8. Crime (c9265dc)
+- [x] 9. People (817d4fa)
+- [x] 10. Market: RBA cash rate and rental bond medians (95fad10)
+- [x] 11. Development applications (1701a82)
+- [x] 12. TfNSW commute, and `ba commute`: built against the real API once the key was issued, instead of the stub (6d875fc)
+- [x] Resolver package `@ba/resolver` (3f4edf6)
+- [x] `ba dossier [--json]` (f1544bc)
+- [x] `ba verify`: accept, correct, skip (af50713)
+- [x] README "Develop" section

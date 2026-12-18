@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { FactStore } from "@ba/store";
-import { HttpCache } from "@ba/adapters";
+import { DownloadStore, HttpCache } from "@ba/adapters";
 import type { Property } from "@ba/core";
 
 export interface Io {
@@ -9,6 +9,8 @@ export interface Io {
   stderr: (text: string) => void;
   env: NodeJS.ProcessEnv;
   cwd: string;
+  /** Asks the person a question and returns the answer, or null at the end of input (ba verify). */
+  prompt?: (question: string) => Promise<string | null>;
 }
 
 /** Where the CLI keeps its private files. All of them are git-ignored. */
@@ -18,6 +20,8 @@ export interface Paths {
   cache: string;
   captures: string;
   profile: string;
+  downloads: string;
+  env: string;
 }
 
 /**
@@ -43,7 +47,38 @@ export function paths(io: Pick<Io, "env" | "cwd">): Paths {
     cache: io.env.BA_CACHE_DIR ? resolve(io.env.BA_CACHE_DIR) : join(root, "data", "cache"),
     captures: join(root, "captures"),
     profile: join(root, ".profile"),
+    downloads: io.env.BA_DOWNLOADS_DIR ? resolve(io.env.BA_DOWNLOADS_DIR) : join(root, "data", "downloads"),
+    env: join(root, ".env"),
   };
+}
+
+export function openDownloads(p: Paths): DownloadStore {
+  return new DownloadStore(p.downloads);
+}
+
+/**
+ * The environment adapters see: the process environment over the root's .env file
+ * (KEY=value lines, # comments). Values are never printed.
+ */
+export function adapterEnv(p: Paths, io: Pick<Io, "env">): Record<string, string | undefined> {
+  const fromFile: Record<string, string> = {};
+  if (existsSync(p.env)) {
+    for (const line of readFileSync(p.env, "utf8").split(/\r?\n/)) {
+      if (line.trimStart().startsWith("#")) continue;
+      const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+      if (match) fromFile[match[1]!] = match[2]!.replace(/^(["'])(.*)\1$/, "$2");
+    }
+  }
+  return { ...fromFile, ...io.env };
+}
+
+/** "Now" for adapters: BA_NOW (an ISO time) in tests, else the clock. */
+export function now(io: Pick<Io, "env">): Date {
+  const fixed = io.env.BA_NOW;
+  if (!fixed) return new Date();
+  const date = new Date(fixed);
+  if (Number.isNaN(date.getTime())) throw new UsageError(`BA_NOW is not a date: ${fixed}`);
+  return date;
 }
 
 export function openStore(p: Paths): FactStore {

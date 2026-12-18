@@ -60,24 +60,39 @@ export class HttpCache {
     return join(this.dir, namespace, `${slugify(label).slice(0, 60)}-${hash}.json`);
   }
 
-  async get(namespace: string, url: string, label: string): Promise<CachedResponse> {
-    const path = this.pathFor(namespace, url, label);
+  /**
+   * The response for a URL, from disk or (on a miss) from the service.
+   *
+   * `headers` are request parameters some APIs take as headers (the ePlanning DA API's
+   * filters). They are part of what is asked, so they are appended to the URL as a
+   * fragment: the cached and cited URL then says exactly what was asked. A fragment is
+   * never sent to the server. `secretHeaders` (an API key) are sent but never stored,
+   * cited or used in the cache key.
+   */
+  async get(namespace: string, url: string, label: string, options: GetOptions = {}): Promise<CachedResponse> {
+    const identity = requestIdentity(url, options.headers);
+    const path = this.pathFor(namespace, identity, label);
     try {
       const cached = JSON.parse(await readFile(path, "utf8")) as CachedResponse;
-      if (cached.url === url) return cached;
+      if (cached.url === identity) return this.onResponse(namespace, label, cached);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
-    if (this.#offline) throw new CacheMissError(`Not cached (offline): ${url}`);
+    if (this.#offline) throw new CacheMissError(`Not cached (offline): ${identity}`);
 
     const response = await this.#fetch(url, {
-      headers: { "user-agent": USER_AGENT, accept: "application/json" },
-      signal: AbortSignal.timeout(this.#timeoutMs),
+      headers: {
+        "user-agent": USER_AGENT,
+        accept: options.accept ?? "application/json",
+        ...options.headers,
+        ...options.secretHeaders,
+      },
+      signal: AbortSignal.timeout(options.timeoutMs ?? this.#timeoutMs),
     });
     const body = await response.text();
-    if (!response.ok) throw new HttpError(url, response.status);
+    if (!response.ok) throw new HttpError(identity, response.status);
     const entry: CachedResponse = {
-      url,
+      url: identity,
       fetched_at: new Date().toISOString(),
       status: response.status,
       content_type: response.headers.get("content-type"),
@@ -87,6 +102,30 @@ export class HttpCache {
     const tmp = `${path}.${process.pid}.tmp`;
     await writeFile(tmp, JSON.stringify(entry, null, 2), "utf8");
     await rename(tmp, path);
+    return this.onResponse(namespace, label, entry);
+  }
+
+  /** A hook for subclasses (the fixture recorder): called with every response returned. */
+  protected onResponse(_namespace: string, _label: string, entry: CachedResponse): CachedResponse {
     return entry;
   }
+}
+
+export interface GetOptions {
+  /** Request headers that are part of the question asked (recorded in the URL's fragment). */
+  headers?: Record<string, string>;
+  /** Headers sent but never recorded: credentials. */
+  secretHeaders?: Record<string, string>;
+  /** The Accept header; application/json by default. */
+  accept?: string;
+  /** For a service known to be slow; otherwise the cache's timeout. */
+  timeoutMs?: number;
+}
+
+/** The URL as cached and cited: the URL itself, plus `#header=value&...` when headers carry parameters. */
+export function requestIdentity(url: string, headers?: Record<string, string>): string {
+  if (!headers || Object.keys(headers).length === 0) return url;
+  if (url.includes("#")) throw new Error(`A URL with headers must not have a fragment: ${url}`);
+  const sorted = Object.entries(headers).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `${url}#${new URLSearchParams(sorted)}`;
 }

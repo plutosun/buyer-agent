@@ -4,14 +4,21 @@ import { randomUUID } from "node:crypto";
 import Database from "better-sqlite3";
 import {
   FactSchema,
+  MarketSaleSchema,
   PropertySchema,
   SourceSchema,
+  VerificationSchema,
   type Fact,
   type FactInput,
   type FactKey,
+  type MarketSale,
+  type MarketSaleInput,
   type Property,
   type PropertyType,
   type Source,
+  type SourceInput,
+  type Verification,
+  type VerificationInput,
 } from "@ba/core";
 import { MIGRATIONS } from "./migrations.ts";
 
@@ -128,15 +135,15 @@ export class FactStore {
 
   // ------------------------------------------------------------ sources
 
-  async upsertSource(source: Source): Promise<Source> {
+  async upsertSource(source: SourceInput): Promise<Source> {
     const s = SourceSchema.parse(source);
     this.#db
       .prepare(
-        `insert into sources (id, name, kind, url, licence_note)
-         values (@id, @name, @kind, @url, @licence_note)
+        `insert into sources (id, name, kind, url, licence_note, tier)
+         values (@id, @name, @kind, @url, @licence_note, @tier)
          on conflict (id) do update set
            name = excluded.name, kind = excluded.kind, url = excluded.url,
-           licence_note = excluded.licence_note`,
+           licence_note = excluded.licence_note, tier = excluded.tier`,
       )
       .run(s);
     return s;
@@ -145,6 +152,13 @@ export class FactStore {
   async getSource(id: string): Promise<Source | null> {
     const row = this.#db.prepare("select * from sources where id = ?").get(id);
     return row ? SourceSchema.parse(row) : null;
+  }
+
+  async listSources(): Promise<Source[]> {
+    return this.#db
+      .prepare("select * from sources order by id")
+      .all()
+      .map((row) => SourceSchema.parse(row));
   }
 
   // ------------------------------------------------------------ properties
@@ -255,7 +269,104 @@ export class FactStore {
       .all(key ? { propertyId, key } : { propertyId }) as FactRow[];
     return rows.map(fromRow);
   }
+
+  /** One fact by id, current or not. */
+  async getFact(id: string): Promise<StoredFact | null> {
+    const row = this.#db.prepare("select * from facts where id = ?").get(id) as FactRow | undefined;
+    return row ? fromRow(row) : null;
+  }
+
+  // ------------------------------------------------------------ market sales
+
+  /**
+   * Replaces the sales one source returned for a property with a new set. Market sales
+   * are public records collected for the valuation, not facts about the property, so
+   * the latest collection is the one kept.
+   */
+  async replaceMarketSales(
+    propertyId: string,
+    sourceId: string,
+    inputs: readonly MarketSaleInput[],
+  ): Promise<MarketSale[]> {
+    const sales = inputs.map((input) => MarketSaleSchema.parse(input));
+    const wrong = sales.find((s) => s.property_id !== propertyId || s.source_id !== sourceId);
+    if (wrong) {
+      throw new Error(
+        `A market sale for ${wrong.property_id}/${wrong.source_id} was given to ${propertyId}/${sourceId}.`,
+      );
+    }
+    const insert = this.#db.prepare(
+      `insert into market_sales
+         (id, property_id, source_id, address, price, contract_date, settlement_date, sale_date,
+          area_m2, strata, dealing_number, source_property_id, distance_m, lat, lng, captured_at,
+          citations_json, note, recorded_at)
+       values
+         (@id, @property_id, @source_id, @address, @price, @contract_date, @settlement_date, @sale_date,
+          @area_m2, @strata, @dealing_number, @source_property_id, @distance_m, @lat, @lng, @captured_at,
+          @citations_json, @note, @recorded_at)`,
+    );
+    this.#db.transaction(() => {
+      this.#db
+        .prepare("delete from market_sales where property_id = ? and source_id = ?")
+        .run(propertyId, sourceId);
+      const recordedAt = this.#nextRecordedAt();
+      for (const { citations, strata, ...rest } of sales) {
+        insert.run({
+          ...rest,
+          strata: strata ? 1 : 0,
+          citations_json: JSON.stringify(citations),
+          recorded_at: recordedAt,
+        });
+      }
+    })();
+    return sales;
+  }
+
+  /** Sales collected for a property, nearest first. */
+  async getMarketSales(propertyId: string, sourceId?: string): Promise<MarketSale[]> {
+    const filter = sourceId ? " and source_id = @sourceId" : "";
+    const rows = this.#db
+      .prepare(`select * from market_sales where property_id = @propertyId${filter} order by distance_m, sale_date desc`)
+      .all(sourceId ? { propertyId, sourceId } : { propertyId }) as MarketSaleRow[];
+    return rows.map(({ citations_json, strata, recorded_at: _recordedAt, ...rest }) =>
+      MarketSaleSchema.parse({ ...rest, strata: strata === 1, citations: JSON.parse(citations_json) }),
+    );
+  }
+
+  // ------------------------------------------------------------ verifications
+
+  /** Records Jason's check of a fact. The fact row itself is not touched. */
+  async addVerification(input: VerificationInput): Promise<Verification> {
+    const v = VerificationSchema.parse(input);
+    const fact = await this.getFact(v.fact_id);
+    if (!fact || fact.property_id !== v.property_id || fact.key !== v.key) {
+      throw new Error(`No fact ${v.fact_id} with key ${v.key} for property ${v.property_id}.`);
+    }
+    this.#db
+      .prepare(
+        `insert into verifications
+           (id, property_id, fact_id, key, action, correction_fact_id, verified_by, verified_at, note)
+         values
+           (@id, @property_id, @fact_id, @key, @action, @correction_fact_id, @verified_by, @verified_at, @note)`,
+      )
+      .run(v);
+    return v;
+  }
+
+  /** Every verification for a property, oldest first. */
+  async getVerifications(propertyId: string): Promise<Verification[]> {
+    return this.#db
+      .prepare("select * from verifications where property_id = ? order by verified_at, id")
+      .all(propertyId)
+      .map((row) => VerificationSchema.parse(row));
+  }
 }
+
+type MarketSaleRow = Omit<MarketSale, "citations" | "strata"> & {
+  citations_json: string;
+  strata: number;
+  recorded_at: string;
+};
 
 function toRow(fact: Fact, recordedAt: string): Omit<FactRow, "superseded_by"> {
   return {

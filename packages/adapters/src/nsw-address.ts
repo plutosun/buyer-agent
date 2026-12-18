@@ -1,11 +1,7 @@
 import { z } from "zod";
 import {
-  makeFact,
   parseAddress,
-  unknownFact,
-  type Confidence,
   type Fact,
-  type FactKey,
   type ParsedAddress,
   type Property,
   type PropertyType,
@@ -13,6 +9,9 @@ import {
 } from "@ba/core";
 import type { Adapter } from "./adapter.ts";
 import type { CachedResponse, HttpCache } from "./cache.ts";
+import { parseArcgisJson } from "./arcgis.ts";
+import { cite, factMaker, uniqueBy } from "./facts-helper.ts";
+import { haversineMetres, ringsCentroid, webMercatorToLngLat, type LngLat, type Rings } from "./geo.ts";
 
 /**
  * NSW address and parcel adapter.
@@ -27,10 +26,12 @@ import type { CachedResponse, HttpCache } from "./cache.ts";
 
 export const NSW_SPATIAL_SOURCE: Source = {
   id: "nsw-spatial-services",
-  name: "NSW Spatial Services: SIX Maps address geocoder and cadastre (Land Parcel and Property Theme)",
+  name: "NSW Spatial Services: SIX Maps geocoder, cadastre, 5 m elevation and features of interest",
   kind: "api",
   url: "https://www.spatial.nsw.gov.au/",
-  licence_note: "Public NSW government services, no key. Licence terms not yet checked.",
+  licence_note:
+    "Public NSW government services, no key. Spatial Services publishes its data under CC BY 4.0 (© Spatial Services, Department of Customer Service); terms not re-read for WP1a.",
+  tier: "official",
 };
 
 export const GEOCODER_URL = "https://maps.six.nsw.gov.au/services/public/Address_Location";
@@ -77,12 +78,13 @@ const ParcelSchema = z.looseObject({
 type Parcel = z.infer<typeof ParcelSchema>;
 
 const ParcelResponseSchema = z.looseObject({
-  features: z.array(z.looseObject({ attributes: ParcelSchema })),
-});
-
-/** ArcGIS reports errors as HTTP 200 with an error object. */
-const ArcGisErrorSchema = z.looseObject({
-  error: z.looseObject({ code: z.number(), message: z.string() }),
+  spatialReference: z.looseObject({ wkid: z.number().optional(), latestWkid: z.number().optional() }).optional(),
+  features: z.array(
+    z.looseObject({
+      attributes: ParcelSchema,
+      geometry: z.looseObject({ rings: z.array(z.array(z.array(z.number()))) }).nullish(),
+    }),
+  ),
 });
 
 // ------------------------------------------------------------------ urls
@@ -106,6 +108,121 @@ export function parcelUrl(lng: number, lat: number): string {
   );
 }
 
+// ------------------------------------------------------------------ lookup
+
+interface ParcelHit {
+  parcel: Parcel;
+  /** The parcel polygon as [lng, lat] rings. */
+  rings: Rings;
+  response: CachedResponse;
+}
+
+interface Lookup {
+  address: ParsedAddress;
+  geocodeResponse: CachedResponse;
+  /** Every address record the geocoder returned. */
+  returned: GeocoderAddress[];
+  /** The records that match the address asked for, one per propid. */
+  matches: GeocoderAddress[];
+  /** One parcel query per match. */
+  parcelResponses: CachedResponse[];
+  /** The distinct parcels under the address points. */
+  parcels: ParcelHit[];
+}
+
+/** Geocode, then one parcel query per matching address point. Requests are cached. */
+async function lookup(http: HttpCache, property: Property): Promise<Lookup> {
+  const address = parseAddress(property.address);
+  const geocodeResponse = await http.get(
+    ADAPTER_ID,
+    geocoderUrl(address),
+    `geocode ${address.houseNumber} ${address.roadName} ${address.suburb}`,
+  );
+  const geocode = GeocoderResponseSchema.parse(JSON.parse(geocodeResponse.body));
+  const returned = geocode.addressResult.addresses ?? [];
+  // The geocoder answers with the closest house number when the number does not
+  // exist, so keep only the records that match what was asked.
+  const matches = uniqueBy(
+    returned.filter((a) => sameAddress(a, address)),
+    (a) => a.propid,
+  );
+
+  const parcelResponses: CachedResponse[] = [];
+  const hits: ParcelHit[] = [];
+  for (const match of matches) {
+    const { lat, lng } = point(match);
+    const url = parcelUrl(lng, lat);
+    const response = await http.get(ADAPTER_ID, url, `parcel ${lng.toFixed(5)} ${lat.toFixed(5)}`);
+    const parsed = ParcelResponseSchema.parse(parseArcgisJson(response));
+    const wkid = parsed.spatialReference?.latestWkid ?? parsed.spatialReference?.wkid;
+    parcelResponses.push(response);
+    for (const feature of parsed.features) {
+      hits.push({ parcel: feature.attributes, rings: toLngLatRings(feature.geometry?.rings ?? [], wkid), response });
+    }
+  }
+  return {
+    address,
+    geocodeResponse,
+    returned,
+    matches,
+    parcelResponses,
+    parcels: uniqueBy(hits, (h) => h.parcel.lotidstring),
+  };
+}
+
+function toLngLatRings(rings: number[][][], wkid: number | undefined): Rings {
+  const mercator = wkid === 3857 || wkid === 102100;
+  return rings.map((ring) =>
+    ring.map((p) => (mercator ? webMercatorToLngLat(p[0]!, p[1]!) : ([p[0]!, p[1]!] as [number, number]))),
+  );
+}
+
+/**
+ * The NSW property ids (Valuer General propid) of the address, from the same cached
+ * geocoder request as the address adapter. A strata address has one per strata building.
+ */
+export async function fetchPropids(http: HttpCache, property: Property): Promise<{ propids: number[]; response: CachedResponse }> {
+  const found = await lookup(http, property);
+  return { propids: found.matches.map((m) => m.propid), response: found.geocodeResponse };
+}
+
+/** The property's own land, as the cadastre has it: for a strata unit, the strata plans' footprint. */
+export interface Lot {
+  /** The first matching address point. */
+  point: LngLat;
+  /** All parcels' rings together (a multi-part polygon for two strata plans). */
+  rings: Rings;
+  centroid: LngLat;
+  lotIds: string[];
+  strata: boolean;
+  /** The parcel responses the geometry came from, to cite. */
+  responses: CachedResponse[];
+}
+
+/**
+ * The lot polygon(s) under the property's address points, from the same (cached)
+ * requests as the address adapter. Null when the address or its parcel is not found.
+ * For a strata unit this is the strata plan's footprint, not the unit.
+ */
+export async function fetchLot(http: HttpCache, property: Property): Promise<Lot | null> {
+  const found = await lookup(http, property);
+  const first = found.matches[0];
+  if (!first) return null;
+  const strataPlans = found.parcels.filter((p) => isStrataPlanParcel(p.parcel));
+  // A house: the one lot under the point. Several lots: all of them (the property spans them).
+  const parcels = strataPlans.length > 0 ? strataPlans : found.parcels;
+  const rings = parcels.flatMap((p) => p.rings);
+  if (rings.length === 0) return null;
+  return {
+    point: point(first),
+    rings,
+    centroid: ringsCentroid(rings),
+    lotIds: parcels.map((p) => p.parcel.lotidstring),
+    strata: strataPlans.length > 0,
+    responses: uniqueBy(parcels.map((p) => p.response), (r) => r.url),
+  };
+}
+
 // ------------------------------------------------------------------ adapter
 
 export interface AddressPropertyUpdate {
@@ -118,29 +235,20 @@ export interface AddressPropertyUpdate {
 export function createNswAddressAdapter(http: HttpCache): Adapter {
   return {
     id: ADAPTER_ID,
-    source: NSW_SPATIAL_SOURCE,
+    sources: [NSW_SPATIAL_SOURCE],
+    produces: {
+      "address.formatted": NSW_SPATIAL_SOURCE.id,
+      "address.geocode": NSW_SPATIAL_SOURCE.id,
+      "address.propid": NSW_SPATIAL_SOURCE.id,
+      "parcel.lot_plan": NSW_SPATIAL_SOURCE.id,
+    },
     fetch: (property) => fetchAddressFacts(http, property),
   };
 }
 
 async function fetchAddressFacts(http: HttpCache, property: Property): Promise<Fact[]> {
-  const address = parseAddress(property.address);
-  const geocodeUrl = geocoderUrl(address);
-  const geocodeResponse = await http.get(
-    ADAPTER_ID,
-    geocodeUrl,
-    `geocode ${address.houseNumber} ${address.roadName} ${address.suburb}`,
-  );
-  const geocode = GeocoderResponseSchema.parse(JSON.parse(geocodeResponse.body));
-
-  const fact = factMaker(property.id);
-  const returned = geocode.addressResult.addresses ?? [];
-  // The geocoder answers with the closest house number when the number does not
-  // exist, so keep only the records that match what was asked.
-  const matches = uniqueBy(
-    returned.filter((a) => sameAddress(a, address)),
-    (a) => a.propid,
-  );
+  const { address, geocodeResponse, returned, matches, parcelResponses, parcels } = await lookup(http, property);
+  const fact = factMaker(property.id, NSW_SPATIAL_SOURCE.id);
 
   if (matches.length === 0) {
     const shown = returned.map((a) => a.shortAddressString).join("; ") || "nothing";
@@ -189,9 +297,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     ),
   );
   if (first.council) {
-    facts.push(
-      fact.value("address.lga", first.council, [cite(geocodeResponse, "council", first.council)]),
-    );
+    facts.push(fact.value("address.lga", first.council, [cite(geocodeResponse, "council", first.council)]));
   }
   if (first.postCode != null) {
     facts.push(
@@ -199,26 +305,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
     );
   }
 
-  // One parcel query per distinct address point.
-  const parcelResults: { response: CachedResponse; parcels: Parcel[] }[] = [];
-  for (const match of matches) {
-    const { lat, lng } = point(match);
-    const url = parcelUrl(lng, lat);
-    const response = await http.get(ADAPTER_ID, url, `parcel ${lng.toFixed(5)} ${lat.toFixed(5)}`);
-    const json: unknown = JSON.parse(response.body);
-    const failure = ArcGisErrorSchema.safeParse(json);
-    if (failure.success) {
-      const { code, message } = failure.data.error;
-      throw new Error(`Parcel layer error ${code}: ${message} (${url})`);
-    }
-    const parsed = ParcelResponseSchema.parse(json);
-    parcelResults.push({ response, parcels: parsed.features.map((f) => f.attributes) });
-  }
-  const triedParcels = parcelResults.map((r) => cite(r.response));
-  const parcels = uniqueBy(
-    parcelResults.flatMap((r) => r.parcels.map((parcel) => ({ parcel, response: r.response }))),
-    (p) => p.parcel.lotidstring,
-  );
+  const triedParcels = parcelResponses.map((r) => cite(r));
   const strataPlans = parcels.filter((p) => isStrataPlanParcel(p.parcel));
 
   if (strataPlans.length > 0) {
@@ -246,9 +333,7 @@ async function fetchAddressFacts(http: HttpCache, property: Property): Promise<F
       ),
     );
   } else if (parcels.length === 0) {
-    facts.push(
-      fact.unknown("parcel.lot_plan", triedParcels, "The parcel layer has no lot at the address point."),
-    );
+    facts.push(fact.unknown("parcel.lot_plan", triedParcels, "The parcel layer has no lot at the address point."));
   } else if (parcels.length === 1) {
     const { parcel, response } = parcels[0]!;
     facts.push(
@@ -295,76 +380,6 @@ export function propertyUpdateFromFacts(address: ParsedAddress, facts: readonly 
 
 // ------------------------------------------------------------------ helpers
 
-/** One response a fact rests on, and optionally the field to quote from it. */
-interface Cite {
-  response: CachedResponse;
-  quote?: QuoteSpec;
-}
-
-interface QuoteSpec {
-  field: string;
-  value: string | number;
-}
-
-function cite(response: CachedResponse, field?: string, value?: string | number): Cite {
-  return field !== undefined && value !== undefined ? { response, quote: { field, value } } : { response };
-}
-
-function factMaker(propertyId: string) {
-  /** A fact is as old as the oldest response it rests on. */
-  const common = (cites: readonly Cite[]) => ({
-    property_id: propertyId,
-    source_id: NSW_SPATIAL_SOURCE.id,
-    captured_at: cites.map((c) => c.response.fetched_at).sort()[0]!,
-    citations: uniqueBy(
-      cites.map(({ response, quote }) => {
-        const text = quote ? quoteFrom(response.body, quote) : undefined;
-        return text ? { url: response.url, quote: text } : { url: response.url };
-      }),
-      (c) => `${c.url}\n${c.quote ?? ""}`,
-    ),
-  });
-  return {
-    value(
-      key: FactKey,
-      value: NonNullable<Fact["value"]>,
-      cites: readonly Cite[],
-      options: { unit?: string; confidence?: Confidence; note?: string | null } = {},
-    ): Fact {
-      return makeFact({
-        ...common(cites),
-        key,
-        value,
-        unit: options.unit ?? null,
-        method: "api",
-        confidence: options.confidence ?? "high",
-        note: options.note ?? null,
-      });
-    },
-    /** An unknown, citing every request that was tried. */
-    unknown(key: FactKey, cites: readonly Cite[], note: string): Fact {
-      return unknownFact({ ...common(cites), key, confidence: "low", note });
-    },
-  };
-}
-
-/**
- * The text `"field":value` exactly as it appears in the raw response, for the first
- * occurrence whose value equals the one used. Undefined if it cannot be found, so a
- * citation never carries a quote that is not in the source.
- */
-function quoteFrom(body: string, { field, value }: QuoteSpec): string | undefined {
-  if (typeof value === "string") {
-    const text = `"${field}":${JSON.stringify(value)}`;
-    return body.includes(text) ? text : undefined;
-  }
-  const pattern = new RegExp(`"${field}":(-?[0-9][0-9.eE+-]*)`, "g");
-  for (const match of body.matchAll(pattern)) {
-    if (Number(match[1]) === value) return match[0];
-  }
-  return undefined;
-}
-
 function sameAddress(record: GeocoderAddress, address: ParsedAddress): boolean {
   const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
   return (
@@ -381,7 +396,7 @@ function formatGeocoded(a: GeocoderAddress): string {
   return `${a.houseNumberString} ${road}, ${a.suburbName} ${locality}`;
 }
 
-function point(a: GeocoderAddress): { lat: number; lng: number } {
+function point(a: GeocoderAddress): LngLat {
   return { lat: a.addressPoint.centreY, lng: a.addressPoint.centreX };
 }
 
@@ -389,26 +404,8 @@ function isStrataPlanParcel(parcel: Parcel): boolean {
   return parcel.planlabel.startsWith("SP");
 }
 
-function uniqueBy<T, K>(items: readonly T[], key: (item: T) => K): T[] {
-  const seen = new Set<K>();
-  return items.filter((item) => {
-    const k = key(item);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
-function maxDistanceMetres(points: { lat: number; lng: number }[]): number {
+function maxDistanceMetres(points: LngLat[]): number {
   let max = 0;
   for (const a of points) for (const b of points) max = Math.max(max, haversineMetres(a, b));
   return max;
-}
-
-function haversineMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLng = (b.lng - a.lng) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }

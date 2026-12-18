@@ -37,6 +37,23 @@ pnpm --silent ba facts bradbury --key parcel.lot_plan --history
 
 A property can be named by its slug (`6-creigan-road-bradbury-nsw`) or any unique part of it (`bradbury`).
 
+### Enrich, dossier, verify
+
+```bash
+pnpm --silent ba data fetch school-catchments bocsar-suburb bocsar-lga-rankings rental-bond   # once: big public downloads
+pnpm --silent ba enrich bradbury                      # every public source; --only <adapter> for one
+pnpm --silent ba commute parramatta "Parramatta CBD"  # public transport by 08:30 next weekday (plus Town Hall and Parramatta stations)
+pnpm --silent ba dossier bradbury                     # one resolved value per fact by group, conflicts, unknowns at the end
+pnpm --silent ba dossier bradbury --json              # the same for other code (the resolver itself is @ba/resolver)
+pnpm --silent ba verify bradbury --by jason           # accept, correct or skip each unverified resolved fact
+```
+
+- Adapters: planning, hazards, terrain, sales, schools, transport, places, crime, people, market, development, commute. Each records its sources with their licence notes. A source that fails or blocks is stored as unknown, with the reason.
+- The resolver ranks sources per taxonomy group: manual (corrections from `ba verify`), then official, then the listing, then third-party sites. Numbers within a tolerance per key agree (land area 2%); any other difference is shown as a conflict.
+- Nearby sales are market records for the valuation, not facts; `ba dossier` shows how many are stored.
+- `ba verify` never edits a fact. An acceptance is a row in `verifications`; a correction is a new manual fact that cites the original.
+- The commute adapter needs `TFNSW_API_KEY=...` in `.env` (a free TfNSW Open Data key); without it, it is skipped with a message. The key is sent as a header and never cached, logged or written to a fixture.
+
 ### Capture
 
 Install the browser once: `pnpm --filter @ba/cli exec playwright install --no-shell chromium`.
@@ -58,4 +75,5 @@ pnpm --silent ba capture import bradbury council-flood-map "C:/Users/me/Download
 - `data/buyer-agent.sqlite`: the fact store (`BA_DB` overrides). `data/cache/`: raw API responses, so repeated runs do not call a service again.
 - `captures/`, `.profile/`: captures and the browser profile.
 - All of these are git-ignored. `BA_ROOT` points the CLI at another root (the tests use a temporary one).
-- Adapter test fixtures are recorded with `node packages/adapters/scripts/record-fixtures.ts`.
+- `data/downloads/`: the datasets `ba data fetch` downloads (`BA_DOWNLOADS_DIR` overrides); `ba data list` shows what is there.
+- Adapter test fixtures are recorded with `node packages/adapters/scripts/record-fixtures.ts` (WP0) and `node packages/adapters/scripts/record-wp1a-fixtures.ts <adapter>...` (WP1a: trimmed copies of the cached responses). The small download fixtures come from `node packages/adapters/scripts/make-download-fixtures.ts`.
