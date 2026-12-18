@@ -11,6 +11,7 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   terrain: dropArcgisMetadata,
   transport: dropArcgisMetadata,
   schools: dropArcgisMetadata,
+  people: dropSdmxAnnotations,
   osm: keepUsedOsmTags,
   sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
@@ -65,6 +66,19 @@ export function keepUsedOsmTags(entry: CachedResponse): CachedResponse {
     for (const e of json.elements ?? []) {
       if (e.tags) e.tags = Object.fromEntries(Object.entries(e.tags).filter(([k]) => OSM_TAGS.has(k)));
     }
+    return { ...entry, body: JSON.stringify(json) };
+  } catch {
+    return entry;
+  }
+}
+
+/** Drops an SDMX-JSON data message's annotations (dataflow notes, not read by the adapters). */
+export function dropSdmxAnnotations(entry: CachedResponse): CachedResponse {
+  try {
+    const json = JSON.parse(entry.body) as { data?: { structure?: Record<string, unknown>; dataSets?: Record<string, unknown>[] } };
+    if (!json.data?.structure) return dropArcgisMetadata(entry);
+    delete json.data.structure.annotations;
+    for (const set of json.data.dataSets ?? []) delete set.annotations;
     return { ...entry, body: JSON.stringify(json) };
   } catch {
     return entry;

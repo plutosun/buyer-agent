@@ -314,10 +314,40 @@ export const FACT_KEYS = {
     unit: null,
     description: "Recorded incidents in the suburb, the last 24 months against the 24 before, by main offence group (BOCSAR)",
   },
+  "people.population": {
+    group: "people",
+    unit: "persons",
+    description: "Usual residents of the suburb (ABS 2021 Census, SAL)",
+  },
   "people.median_age": {
     group: "people",
     unit: "years",
-    description: "Median age of residents (ABS Census)",
+    description: "Median age of the suburb's residents (ABS 2021 Census, SAL)",
+  },
+  "people.median_household_income": {
+    group: "people",
+    unit: "AUD/week",
+    description: "Median total household income in the suburb (ABS 2021 Census, SAL)",
+  },
+  "people.household_composition": {
+    group: "people",
+    unit: null,
+    description: "Households in the suburb: family, lone person and group, with shares and average size (ABS 2021 Census, SAL)",
+  },
+  "people.dwelling_structure": {
+    group: "people",
+    unit: null,
+    description: "Occupied dwellings in the suburb: separate house, semi/terrace/townhouse, flat, with shares (ABS 2021 Census, SAL)",
+  },
+  "people.tenure": {
+    group: "people",
+    unit: null,
+    description: "Occupied dwellings in the suburb owned outright, with a mortgage or rented, with owner and renter shares (ABS 2021 Census, SAL)",
+  },
+  "people.languages": {
+    group: "people",
+    unit: null,
+    description: "Top 5 languages used at home in the suburb and the Mandarin and Cantonese shares (ABS 2021 Census, SAL)",
   },
   "connectivity.nbn_type": {
     group: "connectivity",

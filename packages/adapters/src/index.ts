@@ -8,6 +8,7 @@ export * from "./geo.ts";
 export * from "./hazards.ts";
 export * from "./nsw-address.ts";
 export * from "./osm.ts";
+export * from "./people.ts";
 export * from "./places.ts";
 export * from "./planning.ts";
 export * from "./registry.ts";
