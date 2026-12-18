@@ -212,7 +212,52 @@ export const FACT_KEYS = {
   "places.nearby": {
     group: "places",
     unit: null,
-    description: "Shops, parks, gyms, childcare and medical places nearby",
+    description: "How many shops, parks, gyms, childcare and medical places are mapped within 2 km, by type",
+  },
+  "places.supermarkets": {
+    group: "places",
+    unit: null,
+    description: "Every supermarket within 2 km, nearest first, with name and brand: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.shopping_centres": {
+    group: "places",
+    unit: null,
+    description: "Shopping centres within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.parks": {
+    group: "places",
+    unit: null,
+    description: "Parks within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.gyms": {
+    group: "places",
+    unit: null,
+    description: "Gyms within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.childcare": {
+    group: "places",
+    unit: null,
+    description: "Childcare centres and preschools within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.gps": {
+    group: "places",
+    unit: null,
+    description: "GPs within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.medical_centres": {
+    group: "places",
+    unit: null,
+    description: "Medical centres and clinics within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.pharmacies": {
+    group: "places",
+    unit: null,
+    description: "Pharmacies within 2 km: count and the nearest few: { within_m, count, nearest: [{ name, distance_m }] }",
+  },
+  "places.places_of_worship": {
+    group: "places",
+    unit: null,
+    description: "Places of worship within 2 km: count and the nearest few, with religion: { within_m, count, nearest: [{ name, distance_m }] }",
   },
   "transport.commute": {
     group: "transport",

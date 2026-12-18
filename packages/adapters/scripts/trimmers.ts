@@ -56,7 +56,7 @@ export function keepSomeNearbySales(entry: CachedResponse): CachedResponse {
   return keepFeatures(entry, (feature) => keep.has((feature as Sale).attributes?.OBJECTID));
 }
 
-const OSM_TAGS = new Set(["name", "brand", "ref", "highway", "railway", "station", "shop", "amenity", "leisure", "healthcare", "public_transport", "train", "subway"]);
+const OSM_TAGS = new Set(["name", "brand", "ref", "highway", "railway", "station", "shop", "amenity", "leisure", "healthcare", "public_transport", "train", "subway", "religion"]);
 
 /** Overpass responses: every element stays; tags the adapters do not read are dropped. */
 export function keepUsedOsmTags(entry: CachedResponse): CachedResponse {
