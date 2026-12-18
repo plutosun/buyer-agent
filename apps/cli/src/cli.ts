@@ -3,6 +3,7 @@ import { UsageError, type Io } from "./context.ts";
 import { CAPTURE_USAGE, captureCommand } from "./commands/capture.ts";
 import { COMMUTE_USAGE, commuteCommand } from "./commands/commute.ts";
 import { DATA_USAGE, dataCommand } from "./commands/data.ts";
+import { DOSSIER_USAGE, dossierCommand } from "./commands/dossier.ts";
 import { ENRICH_USAGE, enrichCommand } from "./commands/enrich.ts";
 import { FACTS_USAGE, factsCommand } from "./commands/facts.ts";
 import { PROPERTY_USAGE, propertyCommand } from "./commands/property.ts";
@@ -12,6 +13,7 @@ export const USAGE = `ba: buyer-agent command line
 ${PROPERTY_USAGE}
 ${FACTS_USAGE}
 ${ENRICH_USAGE}
+${DOSSIER_USAGE}
 ${COMMUTE_USAGE}
 ${DATA_USAGE}
 ${CAPTURE_USAGE}
@@ -34,6 +36,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
         return await captureCommand(args, io);
       case "enrich":
         return await enrichCommand(args, io);
+      case "dossier":
+        return await dossierCommand(args, io);
       case "commute":
         return await commuteCommand(args, io);
       case "data":

@@ -89,10 +89,12 @@ update facts set citations_json = '[' || citations_json || ']';
     name: "source tier, market sales, verifications",
     // tier ranks sources for the resolver. market_sales holds sales near a property
     // (records for the valuation, not facts about the property). verifications holds
-    // Jason's checks; fact rows are never edited.
+    // Jason's checks; fact rows are never edited. The only source stored before this
+    // migration is WP0's address source, an official one.
     sql: `
 alter table sources add column tier text not null default 'third_party'
   check (tier in ('manual', 'official', 'listing', 'third_party'));
+update sources set tier = 'official' where id = 'nsw-spatial-services';
 
 create table market_sales (
   id                  text primary key,

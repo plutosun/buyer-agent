@@ -255,6 +255,8 @@ describe("FactStore on disk", () => {
     expect(store.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     const [migrated] = await store.getFacts("p1");
     expect(migrated!.citations).toEqual([{ url: "https://portal.spatial.nsw.gov.au/q", quote: "x" }]);
+    // Stored before sources had a tier: WP0's address source becomes official, not the third-party default.
+    expect((await store.getSource("nsw-spatial-services"))?.tier).toBe("official");
     store.close();
   });
 });
