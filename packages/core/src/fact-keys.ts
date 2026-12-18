@@ -219,6 +219,21 @@ export const FACT_KEYS = {
     unit: null,
     description: "Commute times to named destinations",
   },
+  "transport.main_roads": {
+    group: "transport",
+    unit: null,
+    description: "Motorway, trunk, primary and secondary roads within 200 m: { within_m, roads: [{ name, ref, class, distance_m }] }",
+  },
+  "transport.rail_lines": {
+    group: "transport",
+    unit: null,
+    description: "Railway and light rail lines within 200 m: { within_m, lines: [{ name, kind, distance_m }] }",
+  },
+  "transport.nearest_station": {
+    group: "transport",
+    unit: null,
+    description: "Nearest train or metro station: { name, kind, distance_m }",
+  },
   "terrain.elevation": {
     group: "terrain",
     unit: "m",

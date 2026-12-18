@@ -1,7 +1,7 @@
 /**
  * Records the responses the WP1a adapter tests replay.
  *
- *   node packages/adapters/scripts/record-wp1a-fixtures.ts <adapter>... [--all]
+ *   node packages/adapters/scripts/record-wp1a-fixtures.ts <adapter>... [--all] [--only-bradbury | --only-parramatta]
  *
  * Runs each adapter for the two demo listings through the working cache (data/cache:
  * a response already there is reused, a miss goes to the service once), and writes a
@@ -53,7 +53,8 @@ if (adapters.length === 0) {
 const env: Record<string, string | undefined> = { ...process.env };
 
 for (const adapter of adapters) {
-  for (const which of ["bradbury", "parramatta"] as const) {
+  const properties = (["bradbury", "parramatta"] as const).filter((w) => !process.argv.some((a) => a.startsWith("--only-") && a !== `--only-${w}`));
+  for (const which of properties) {
     const context: AdapterContext = {
       facts: addressFacts(which),
       now: NOW,

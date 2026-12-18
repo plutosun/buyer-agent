@@ -9,6 +9,9 @@ export const TRIMMERS: Record<string, (entry: CachedResponse) => CachedResponse>
   planning: dropArcgisMetadata,
   hazards: dropArcgisMetadata,
   terrain: dropArcgisMetadata,
+  transport: dropArcgisMetadata,
+  schools: dropArcgisMetadata,
+  osm: keepUsedOsmTags,
   sales: (entry) => (entry.url.includes("distance=") ? keepSomeNearbySales(entry) : dropArcgisMetadata(entry)),
 };
 
@@ -51,4 +54,19 @@ export function keepSomeNearbySales(entry: CachedResponse): CachedResponse {
       .map((f) => f.attributes?.OBJECTID);
   const keep = new Set([...nearest(/ 202[56]$/, 40), ...nearest(/ 2024$/, 6)]);
   return keepFeatures(entry, (feature) => keep.has((feature as Sale).attributes?.OBJECTID));
+}
+
+const OSM_TAGS = new Set(["name", "brand", "ref", "highway", "railway", "station", "shop", "amenity", "leisure", "healthcare", "public_transport", "train", "subway"]);
+
+/** Overpass responses: every element stays; tags the adapters do not read are dropped. */
+export function keepUsedOsmTags(entry: CachedResponse): CachedResponse {
+  try {
+    const json = JSON.parse(entry.body) as { elements?: { tags?: Record<string, string> }[] };
+    for (const e of json.elements ?? []) {
+      if (e.tags) e.tags = Object.fromEntries(Object.entries(e.tags).filter(([k]) => OSM_TAGS.has(k)));
+    }
+    return { ...entry, body: JSON.stringify(json) };
+  } catch {
+    return entry;
+  }
 }
